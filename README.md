@@ -16,6 +16,7 @@ bin/link-repos    # 在 repos/ 下为 8 个子系统建软链接（原仓库在 
 
 ## 文档
 
+- [运维规范](docs/ops.md)：端口服务总表、Git 规矩、环境变量、故障档案——任何服务操作先查这里
 - [架构说明](docs/architecture.md)：定位、整体架构、系统清单、分层规则、记忆与评测、隐私、手机 app、workspace
 - [路线图](docs/roadmap.md)：分阶段计划与待定问题
 
