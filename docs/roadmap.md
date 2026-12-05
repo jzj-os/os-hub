@@ -15,7 +15,8 @@
 
 ## P1 Workspace
 
-- [ ] `repos.yaml` + `bin/os status`
+- [x] `repos/` 软链接统一目录 + `bin/link-repos`
+- [ ] `repos.yaml` + `bin/os status`（届时 link-repos 改为读 repos.yaml）
 - [ ] `os up/down`、`os doctor`
 - [ ] `infra/docker-compose.yml` 收编 RSSHub
 - [ ] `docs/ports.md`、`docs/deploy.md`、`CLAUDE.md`

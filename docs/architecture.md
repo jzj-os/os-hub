@@ -120,7 +120,23 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 
 8 个仓库原地不动（都在 `~/Projects/` 下），harbor 只做管理层。
 
-计划中的内容：
+**统一目录：`repos/`。** harbor 下的 `repos/` 用软链接把 8 个仓库挂在一起，在 harbor 里就能看到、搜到、操作全部子系统。软链接不进 git（`.gitignore` 忽略），换机器后跑 `bin/link-repos` 重建。
+
+```
+harbor/
+├── repos/                 # 软链接，不进 git
+│   ├── compass -> ~/Projects/compass
+│   ├── deputy  -> ~/Projects/deputy
+│   └── ...（共 8 个）
+├── bin/link-repos         # 建立/修复软链接
+└── docs/
+```
+
+已验证：git、uv、pnpm 通过链接正常工作（命令实际运行在原仓库路径下）；`grep -r` 能跨链接搜索。注意 `find` 和 ripgrep 默认不跟随软链接，分别要加 `-L` 和 `--follow`。
+
+为什么不用 git submodule：submodule 会把每个仓库锁在某个提交上，日常在子仓库里提交后还要回 harbor 再提交一次指针，太别扭。软链接零成本，随时可删。
+
+计划中的其他内容：
 
 | 文件 | 作用 |
 |---|---|

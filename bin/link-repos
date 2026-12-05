@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 在 harbor/repos/ 下为各子系统建软链接，原仓库保持在 PROJECTS_DIR（默认 harbor 的上级目录）。
+# 用法：bin/link-repos            建立/修复链接
+#       PROJECTS_DIR=~/code bin/link-repos
+set -euo pipefail
+
+HARBOR_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PROJECTS_DIR="${PROJECTS_DIR:-$(dirname "$HARBOR_DIR")}"
+REPOS=(compass deputy order-scout feed-curator we-mp-rss steward credi-insights anchor)
+
+mkdir -p "$HARBOR_DIR/repos"
+missing=0
+for r in "${REPOS[@]}"; do
+  target="$PROJECTS_DIR/$r"
+  if [[ ! -d "$target/.git" ]]; then
+    echo "缺失  $r（$target 不是 git 仓库，跳过）" >&2
+    missing=$((missing + 1))
+    continue
+  fi
+  ln -sfn "$target" "$HARBOR_DIR/repos/$r"
+  echo "已链接 repos/$r -> $target"
+done
+
+[[ $missing -eq 0 ]] || { echo "$missing 个仓库缺失，请先克隆到 $PROJECTS_DIR" >&2; exit 1; }
