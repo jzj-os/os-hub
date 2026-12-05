@@ -6,11 +6,11 @@
 
 只动各仓库本身，不改架构。
 
-- [ ] feed-curator：解决 `docs/pipes.json` 的未完成合并（git 状态 UU）
-- [ ] we-mp-rss：origin 目前指向上游 `rachelos/we-mp-rss`（经 gh-proxy），改成 `zjjiang/we-mp-rss`；决定本地 `driver/wx.py` 的改动是否推送
-- [ ] deputy：`docs/openclaw-setup` 分支合回 main
-- [ ] credi-insights：`feat/antd-ui-migration` 分支合回 main（任务已标完成）
-- [ ] order-scout：`CLAUDE.md` 未纳入 git，决定是否提交
+- [ ] feed-curator：pipes.json 自动导出在两台机器间反复冲突——**根因**：开发机与 mac-mini 的 feed-curator 都在跑，pipe_export 各自把本机 DB 的订阅源导出并 commit+push main（`app/services/pipe_export.py`），而两机 DB 配置已分叉（开发机 arXiv/具身清单，mac-mini 36氪清单）。开发机服务已临时停掉（`launchctl bootout gui/$UID ~/Library/LaunchAgents/com.feed-curator.plist`，重启用 `bootstrap`），本地 main 已同步 origin/main。待定：哪边配置为准 + 导出器是否只允许一台跑（走 OpenSpec change）
+- [x] we-mp-rss：origin 改为 `zjjiang/we-mp-rss`（SSH），上游挂为 `upstream`；`driver/wx.py` 登录修复已提交（待推送）
+- [x] deputy：`docs/openclaw-setup` 合回 main 并推送；origin 顺带从 HTTPS 改为 SSH（本机 443 直连不通）
+- [x] credi-insights：antd 分支已由 PR #18 合入 main（另一会话操作），本地同步并删除分支
+- [x] order-scout：`CLAUDE.md` 已提交并推送
 - [ ] RSSHub 端口统一：开发机 1200 与 feed-curator 文档 9002 对齐
 
 ## P1 Workspace
