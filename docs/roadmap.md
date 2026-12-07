@@ -6,7 +6,7 @@
 
 只动各仓库本身，不改架构。
 
-- [ ] feed-curator：pipes.json 自动导出冲突的修复已提 PR [#28](https://github.com/zjjiang/feed-curator/pull/28)（`PIPES_EXPORT_GIT` 门禁，默认关闭，生产机显式开启），**等用户合并**。配置口径已定：**mac-mini 为准**；合并后 mac-mini `.env` 加 `PIPES_EXPORT_GIT=1` 并重启；开发机服务暂停（bootstrap 可恢复），下次要用时把 mac-mini 的订阅源清单导入本机 DB 对齐
+- [x] feed-curator：pipes.json 自动导出冲突已修复——PR #28 已合并，mac-mini 已配 `PIPES_EXPORT_GIT=1`（12-06/12-07 02:08 自动导出恢复正常），开发机零配置退出竞争。配置口径已定：**mac-mini 为准**；合并后 mac-mini `.env` 加 `PIPES_EXPORT_GIT=1` 并重启；开发机服务暂停（bootstrap 可恢复），下次要用时把 mac-mini 的订阅源清单导入本机 DB 对齐
 - [x] we-mp-rss：origin 改为 `zjjiang/we-mp-rss`（SSH），上游挂为 `upstream`；`driver/wx.py` 登录修复已提交（待推送）
 - [x] deputy：`docs/openclaw-setup` 合回 main 并推送；origin 顺带从 HTTPS 改为 SSH（本机 443 直连不通）
 - [x] credi-insights：antd 分支已由 PR #18 合入 main（另一会话操作），本地同步并删除分支

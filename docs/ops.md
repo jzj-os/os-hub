@@ -87,7 +87,7 @@ feed-curator 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md �
 
 | 变量 | 仓库 | 语义 | 开发机 | mac-mini |
 |---|---|---|---|---|
-| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=1`（合并 PR #28 后配置）❓ |
+| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=1` ✅ 已生效（每日 02:08 自动导出） |
 | `STEWARD_CREDI_DIR` / `STEWARD_CREDI_CMD` | steward | credi-insights MCP 子进程的路径与命令 | 默认 `~/Projects/credi-insights` | ❓路径是否一致 |
 | `CURATOR_BASE_URL` | deputy | feed-curator 地址，默认 `127.0.0.1:9003` | 默认 | ❓ |
 
