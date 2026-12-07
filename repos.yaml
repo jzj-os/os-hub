@@ -1,0 +1,99 @@
+# Personal OS 统一清单 —— bin/os 的唯一数据来源
+#
+# 字段说明（bin/os 按此解析，保持简单：
+#   repos/infra 两组列表，每项 - 开头 + 缩进键值，值一律不带引号的标量）
+#   name     服务名（os up/down/status 的 key）
+#   repo     对应子仓库名（repos/ 下软链接名）
+#   layer    判断/记录 | 数据源 | 基础设施
+#   owner    归属：龙虾 | 事业助理 | 生活助理 | 公共
+#   port     看板/服务端口（0 = 无常驻端口）
+#   kind     uvicorn | launchd | compose | node | manual（manual = 不纳入 up/down）
+#   start    启动命令（kind=uvicorn/node 时在仓库目录内执行；launchd/compose 由 os 内建处理）
+#   plist    kind=launchd 时的 LaunchAgent 文件名
+#   note     备注写这里，别加新字段类型
+
+repos:
+  - name: compass
+    repo: compass
+    layer: 判断/记录
+    owner: 龙虾
+    port: 8902
+    kind: uvicorn
+    start: uv run uvicorn app.api:app --port 8902
+  - name: deputy
+    repo: deputy
+    layer: 判断/记录
+    owner: 事业助理
+    port: 8899
+    kind: uvicorn
+    start: uv run uvicorn app.api:app --port 8899
+  - name: steward
+    repo: steward
+    layer: 判断/记录
+    owner: 生活助理
+    port: 8901
+    kind: uvicorn
+    start: uv run uvicorn app.web.server:app --port 8901
+  - name: anchor
+    repo: anchor
+    layer: 判断/记录
+    owner: 生活助理
+    port: 8903
+    kind: uvicorn
+    start: uv run uvicorn app.api:app --port 8903
+  - name: feed-curator
+    repo: feed-curator
+    layer: 数据源
+    owner: 事业助理
+    port: 9003
+    kind: launchd
+    plist: com.feed-curator.plist
+    note: 开发机不配 PIPES_EXPORT_GIT；启动需先 source .env（见仓库 CLAUDE.md）
+  - name: we-mp-rss
+    repo: we-mp-rss
+    layer: 数据源
+    owner: 事业助理
+    port: 9001
+    kind: manual
+    note: 开发机一般不跑；生产在 mac-mini
+  - name: credi-insights
+    repo: credi-insights
+    layer: 数据源
+    owner: 生活助理
+    port: 3000
+    kind: manual
+    note: Next.js + pm2，steward 经 MCP stdio 子进程调用，看板可不起
+  - name: order-scout
+    repo: order-scout
+    layer: 数据源
+    owner: 事业助理
+    port: 3100
+    kind: node
+    start: pnpm --filter @os/server dev
+    note: 依赖 Postgres(5432) 与 Chrome 调试浏览器(9222)
+
+infra:
+  - name: rsshub
+    kind: compose
+    compose: infra/docker-compose.yml
+    port: 1200
+    note: feed-curator 的 RSS 桥接；实际端口 1200（旧文档写 9002 已废弃）
+  - name: mysql
+    kind: brew
+    service: mysql
+    port: 3306
+    note: feed-curator / we-mp-rss / credi-insights 共用
+  - name: postgres
+    kind: brew
+    service: postgresql@15
+    port: 5432
+    note: order-scout 专用
+  - name: chrome-cdp
+    kind: manual
+    port: 9222
+    note: order-scout 采集搭车，手动开 Chrome
+  - name: openclaw-gateway
+    kind: launchd
+    plist: ai.openclaw.gateway.plist
+    port: 18789
+    note: 龙虾网关，开发机一份用于调试，生产在 mac-mini

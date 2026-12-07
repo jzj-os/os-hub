@@ -1,0 +1,9 @@
+# Personal OS 开发机基础设施（repos.yaml 的 infra 组）
+# 只收开发机；mac-mini 的部署方式见 docs/ops.md
+services:
+  rsshub:
+    image: diygod/rsshub:latest
+    container_name: rsshub
+    ports:
+      - "127.0.0.1:1200:1200" # 只绑本机；feed-curator 文档里的 9002 已废弃
+    restart: unless-stopped

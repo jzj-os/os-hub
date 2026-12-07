@@ -15,11 +15,12 @@
 
 ## P1 Workspace
 
-- [x] `repos/` 软链接统一目录 + `bin/link-repos`
-- [ ] `repos.yaml` + `bin/os status`（届时 link-repos 改为读 repos.yaml）
-- [ ] `os up/down`、`os doctor`
-- [ ] `infra/docker-compose.yml` 收编 RSSHub
-- [ ] `docs/ports.md`、`docs/deploy.md`、`CLAUDE.md`
+- [x] `repos/` 软链接统一目录 + `bin/link-repos`（现为 `bin/os link` 的包装）
+- [x] `repos.yaml` 统一清单 + `bin/os`（list / status / doctor / up / down / link）
+- [x] `infra/docker-compose.yml` 收编 RSSHub（2026-12-07 已迁移，只绑 127.0.0.1）
+- [x] `docs/ports.md`、`docs/deploy.md` 并入 `docs/ops.md`（§2 端口总表、§6 mac-mini runbook），不再单开文件
+- [x] `CLAUDE.md` 元仓库入口
+- [ ] P1 收尾产生的待办：`os status` 揪出的问题随时清零（steward 未推送提交已于 2026-12-07 处理）
 
 ## P2 手机 app 链路验证（不写代码）
 

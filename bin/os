@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Personal OS 本地运维入口。数据来源：仓库根的 repos.yaml。
+
+用法：
+  os list              服务与基础设施清单
+  os status            所有子仓库的 git 状态（分支/领先落后/未提交/最后提交）
+  os doctor            环境体检：git 远端、基础设施、launchd、端口
+  os up <name>         启动一个服务（uvicorn/node/launchd/compose）
+  os down <name>       停止一个服务（杀端口进程 / bootout / compose down）
+  os link              重建 repos/ 软链接（bin/link-repos 的实体）
+仅管理开发机；mac-mini 由其运维窗口按 docs/ops.md 操作。
+"""
+
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HARBOR = Path(__file__).resolve().parent.parent
+CONFIG = HARBOR / "repos.yaml"
+
+
+# ---------- repos.yaml 极简解析（两项列表，标量值） ----------
+
+def _parse_scalar(v: str) -> str:
+    return v.strip()
+
+
+def load_config() -> dict:
+    """解析 repos.yaml：顶层 repos:/infra: 下的 '- key: value' 列表项。"""
+    groups: dict[str, list] = {}
+    current_group = None
+    current_item = None
+    for raw in CONFIG.read_text(encoding="utf-8").splitlines():
+        line = raw.rstrip()
+        if not line or line.lstrip().startswith("#"):
+            continue
+        if not line.startswith((" ", "-")):  # 顶层键，如 repos:
+            current_group = line.split(":")[0].strip()
+            groups[current_group] = []
+            current_item = None
+            continue
+        stripped = line.strip()
+        if stripped.startswith("- "):  # 新列表项
+            current_item = {}
+            groups[current_group].append(current_item)
+            stripped = stripped[2:]
+        if ":" in stripped and current_item is not None:
+            key, _, value = stripped.partition(":")
+            current_item[key.strip()] = _parse_scalar(value)
+    return groups
+
+
+def entry(groups: dict, name: str) -> dict | None:
+    for group in ("repos", "infra"):
+        for item in groups.get(group, []):
+            if item.get("name") == name:
+                return {**item, "_group": group}
+    return None
+
+
+def repo_dir(item: dict) -> Path:
+    return HARBOR / "repos" / item.get("repo", item["name"])
+
+
+# ---------- git / 系统命令封装 ----------
+
+def run(cmd: list[str] | str, cwd: Path | None = None,
+        shell: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
+                          shell=shell or isinstance(cmd, str))
+
+
+def git(path: Path, *args) -> str:
+    proc = run(["git", "-C", str(path), *args])
+    return proc.stdout.strip() if proc.returncode == 0 else ""
+
+
+def port_pid(port: str) -> str:
+    out = run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"]).stdout.strip()
+    return out.splitlines()[0] if out else ""
+
+
+def curl_ok(port: str, path: str = "/") -> bool:
+    proc = run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
+                "--max-time", "2", f"http://127.0.0.1:{port}{path}"])
+    return proc.stdout.strip().startswith(("2", "3"))
+
+
+# ---------- 子命令 ----------
+
+def cmd_list() -> int:
+    groups = load_config()
+    for group in ("repos", "infra"):
+        print(f"== {group} ==")
+        for item in groups.get(group, []):
+            port = item.get("port", "")
+            state = "UP  " if port not in ("", "0") and port_pid(port) else ("—" if port in ("", "0") else "down")
+            print(f"  {item['name']:<18} {item.get('layer', ''):<8} "
+                  f"{item.get('owner', ''):<6} port={port:<6} [{state}] "
+                  f"{item.get('note', '')}")
+    return 0
+
+
+def cmd_status() -> int:
+    groups = load_config()
+    for item in groups.get("repos", []):
+        path = repo_dir(item)
+        name = item["name"]
+        if not (path / ".git").exists():
+            print(f"⚠️  {name:<14} 仓库缺失（{path}）")
+            continue
+        branch = git(path, "branch", "--show-current") or "(detached)"
+        dirty = len(git(path, "status", "--porcelain").splitlines())
+        counts = git(path, "rev-list", "--left-right", "--count",
+                     f"{branch}...@{{upstream}}" if branch != "(detached)" else "HEAD")
+        ahead = behind = "?"
+        if counts and "?" not in counts.split():
+            ahead, behind = counts.split()
+        last = git(path, "log", "-1", "--format=%ad", "--date=relative")
+        flags = []
+        if dirty:
+            flags.append(f"未提交{dirty}")
+        if ahead not in ("?", "0"):
+            flags.append(f"领先{ahead}")
+        if behind not in ("?", "0"):
+            flags.append(f"落后{behind}")
+        mark = "⚠️ " if flags else "✅"
+        detail = f"（{'，'.join(flags)}）" if flags else ""
+        print(f"{mark} {name:<14} {branch:<24} {last:<14}{detail}")
+    return 0
+
+
+def cmd_doctor() -> int:
+    problems = 0
+    groups = load_config()
+
+    print("== git 远端 ==")
+    for item in groups.get("repos", []):
+        path = repo_dir(item)
+        remote = git(path, "remote", "get-url", "origin")
+        bad = remote.startswith(("http://", "https://")) and "gh-proxy" not in remote
+        if bad:
+            problems += 1
+        print(f"  {'⚠️ ' if bad else '✅'} {item['name']:<14} {remote}")
+
+    print("== 基础设施 ==")
+    for item in groups.get("infra", []):
+        name, port = item["name"], item.get("port", "")
+        if item.get("kind") == "brew":
+            state = run(f"brew services list | grep -E '^{item['service']}\\s+started'",
+                        shell=True).returncode == 0
+        elif port:
+            state = bool(port_pid(port))
+        else:
+            state = None
+        if state is False:
+            problems += 1
+        mark = "✅" if state else ("⚠️ " if state is False else "— ")
+        print(f"  {mark} {name:<18} port={port:<6}{'' if state else '  未运行'}")
+
+    print("== launchd 服务 ==")
+    for item in groups.get("repos", []) + groups.get("infra", []):
+        plist = item.get("plist")
+        if not plist:
+            continue
+        label = plist.removesuffix(".plist")
+        loaded = run(f"launchctl list | grep -q '{label}$'",
+                     shell=True).returncode == 0
+        port = item.get("port", "")
+        port_up = bool(port and port != "0" and port_pid(port))
+        print(f"  {'✅' if loaded or port_up else '⚠️ '} {item['name']:<14} "
+              f"launchd={'已加载' if loaded else '未加载'} 端口{'在听' if port_up else '未监听'}")
+
+    print("== 服务端口（未起≠故障，按需） ==")
+    for item in groups.get("repos", []):
+        port = item.get("port", "")
+        if port in ("", "0"):
+            continue
+        up = bool(port_pid(port))
+        health = ""
+        if up and item["name"] == "feed-curator":
+            health = "（health ok）" if curl_ok(port, "/health") else "（health 无响应！）"
+        print(f"  {'✅' if up else '·  '} {item['name']:<14} port={port:<6}"
+              f"{'UP' if up else 'down'}{health}")
+    print(f"\n问题数：{problems}（⚠️ 未必都要修，服务按需起）")
+    return 0
+
+
+def cmd_up(name: str) -> int:
+    item = entry(load_config(), name)
+    if not item:
+        print(f"未知服务：{name}（os list 查看）")
+        return 1
+    kind = item.get("kind")
+    port = item.get("port", "")
+    if port and port != "0" and port_pid(port):
+        print(f"{name} 已在运行（pid {port_pid(port)}，port {port}）")
+        return 0
+    if kind == "uvicorn" or kind == "node":
+        run(f"nohup {item['start']} >> /tmp/os-{name}.log 2>&1 &",
+            cwd=repo_dir(item), shell=True)
+        time.sleep(2)
+    elif kind == "launchd":
+        run(["launchctl", "bootstrap", f"gui/{run(['id', '-u']).stdout.strip()}",
+             str(Path.home() / "Library" / "LaunchAgents" / item["plist"])])
+        time.sleep(3)
+    elif kind == "compose":
+        run(["docker", "compose", "up", "-d"], cwd=HARBOR / item["compose"]).stdout
+        time.sleep(2)
+    else:
+        print(f"{name} 是手动服务，请按 docs/ops.md 手动启动")
+        return 1
+    ok = bool(port and port != "0" and port_pid(port))
+    print(f"{name} {'✅ 已启动' if ok else '⚠️ 未监听，看 /tmp/os-' + name + '.log'}")
+    return 0 if ok else 1
+
+
+def cmd_down(name: str) -> int:
+    item = entry(load_config(), name)
+    if not item:
+        print(f"未知服务：{name}")
+        return 1
+    kind = item.get("kind")
+    port = item.get("port", "")
+    if kind == "launchd":
+        run(["launchctl", "bootout", f"gui/{run(['id', '-u']).stdout.strip()}",
+             str(Path.home() / "Library" / "LaunchAgents" / item["plist"])])
+    elif kind == "compose":
+        run(["docker", "compose", "down"], cwd=HARBOR / item["compose"])
+    elif port and port != "0":
+        pid = port_pid(port)
+        if pid:
+            run(["kill", pid])
+    print(f"{name} 已停止")
+    return 0
+
+
+def cmd_link() -> int:
+    groups = load_config()
+    repos_dir = HARBOR / "repos"
+    repos_dir.mkdir(exist_ok=True)
+    missing = 0
+    for item in groups.get("repos", []):
+        target = Path(HARBOR.parent) / item["repo"]
+        if not (target / ".git").exists():
+            print(f"缺失 {item['repo']}（{target}）", file=sys.stderr)
+            missing += 1
+            continue
+        link = repos_dir / item["repo"]
+        if not (link.exists() and link.resolve() == target.resolve()):
+            link.symlink_to(target)
+            print(f"已链接 repos/{item['repo']}")
+    sys.exit(1 if missing else 0)
+
+
+COMMANDS = {
+    "list": (cmd_list, 0), "status": (cmd_status, 0), "doctor": (cmd_doctor, 0),
+    "up": (cmd_up, 1), "down": (cmd_down, 1), "link": (cmd_link, 0),
+}
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        print(__doc__)
+        sys.exit(2)
+    func, argc = COMMANDS[sys.argv[1]]
+    if len(sys.argv) - 2 < argc:
+        print(f"用法：os {sys.argv[1]} <name>")
+        sys.exit(2)
+    sys.exit(func(*sys.argv[2:]) or 0)
