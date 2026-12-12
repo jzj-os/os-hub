@@ -45,10 +45,10 @@
 - [ ] 接 OpenViking（火山云托管），只放「可上云」级别的内容，对比有无记忆的效果
 - [ ] 给 order-scout 加只读 MCP
 
-## P3 生活循环 + compass 目标循环
+## P3 生活循环 + me-goals 目标循环
 
 - [ ] 龙虾的 HEARTBEAT 清单：晨报、晚间复盘、周复盘
-- [ ] compass 新增 KR 数据来源绑定与 check-in 记录（走 compass 自己的开发流程）
+- [ ] me-goals 新增 KR 数据来源绑定与 check-in 记录（走 me-goals 自己的开发流程；只有龙虾读写它）
 - [ ] 周复盘跑通：助理取数 → 写 check-in → 读 anchor `shared_status` 定下周负荷
 
 ## P4 生活助理
