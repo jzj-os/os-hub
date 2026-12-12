@@ -26,7 +26,8 @@
 
 只改仓库名、目录、远端和清单，代码里的包名、MCP 名、环境变量、数据库文件名不动。
 
-- [ ] GitHub 改名（对外可见，执行前再确认一次）：harbor→os-hub、compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-wechat
+- [ ] 用户手动把仓库转到组织 `jzj-os` 并改名：harbor→os-hub、compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-we-mp-rss；组织里新建 agent-crew
+- [ ] 本地 10 个目录收进 `~/Projects/jzj-os/` 并改名（之后 `repos/` 软链接可以不要）
 - [ ] 开发机：目录改名、git 远端更新、`repos.yaml` 更新、`bin/os link` 重建软链接
 - [ ] 修写死的路径：steward 默认读 `~/Projects/credi-insights`（`app/finance/backend.py:16` 及测试）、feed-curator 的 launchd plist
 - [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，顺手改）；deputy / feed-curator 的改动走 PR

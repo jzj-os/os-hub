@@ -32,7 +32,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
                     │                                   │
 外部数据层  src-feeds 资讯                       src-bills 账单
 （src-）    src-gigs 商机
-            src-wechat 公众号 / RSSHub
+            src-we-mp-rss 公众号 / RSSHub
 ```
 
 核心原则：
@@ -70,7 +70,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 | src-feeds | feed-curator | 资讯 | 事业助理 | Py 3.14 + 官方 mcp SDK | MySQL | 9003 | HTTP |
 | src-gigs | order-scout | 商机与接单 | 事业助理 | TS pnpm monorepo + Prisma | Postgres | 3100 | 无（计划加只读 MCP） |
 | src-bills | credi-insights | 信用卡账单 | 生活助理（经 me-life） | Next.js + Prisma | MySQL | 3000 | stdio |
-| src-wechat | we-mp-rss | 公众号 RSS（上游 fork） | 事业助理（经 src-feeds） | Py | MySQL | 9001 | 无 |
+| src-we-mp-rss | we-mp-rss | 公众号 RSS（上游 fork，保留原项目名） | 事业助理（经 src-feeds） | Py | MySQL | 9001 | 无 |
 
 **改名范围**：只改 GitHub 仓库名、本地目录、git 远端和 `repos.yaml`。代码里的包名、MCP 名字、环境变量（如 `STEWARD_DB`）、数据库文件名暂时不动，所以 me-life 里的程序仍叫 steward。改名尚未执行，执行步骤见 [roadmap.md](roadmap.md)。
 
@@ -87,7 +87,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 
 1. **助理之间不直接通信。** 跨领域的问题（例如「这周状态差，这个单要不要接」）由龙虾分别问两个助理，再自己权衡。
 2. **`me-` 之间不直连。** me-goals / me-todo / me-life / me-mind 互相不调用。
-3. **`me-` 可以调用本领域的 `src-`，反过来不行。** 现有直连都符合：me-todo → src-feeds（HTTP）、me-life → src-bills（MCP stdio）、src-feeds → src-wechat（HTTP，同层的数据源链）。
+3. **`me-` 可以调用本领域的 `src-`，反过来不行。** 现有直连都符合：me-todo → src-feeds（HTTP）、me-life → src-bills（MCP stdio）、src-feeds → src-we-mp-rss（HTTP，同层的数据源链）。
 4. **每条跨系统调用只有一个出口模块。** 沿用 deputy `services/curator.py` 的做法：集中封装、统一错误转译、下游不可用时降级。
 5. **门禁规则**：会改动「真源」的写操作（项目状态、OKR）走提议 → 我批准；记录型数据（打卡、饮食、情绪）直接写入。目前 deputy 与 compass 各有一份门禁实现，等第三个系统需要时再抽成公共代码。
 
