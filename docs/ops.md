@@ -122,4 +122,5 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 | 2026-12-05 | deputy `git push` 报 443 连不上 | 远端是 HTTPS，本机直连 GitHub 443 不通 | 远端改 SSH（`git remote set-url`） | 本机 git 一律 SSH；steward 待切换 |
 | 2026-12-05 | we-mp-rss push 被拒 | fork main 跟着上游同步了 54 个提交，本地落后 | fetch 后把本地修改变基到 origin/main 再推 | fork 型仓库先 fetch 看远端，别急着推 |
 | 2026-12-12 | 仓库搬进 ~/Projects/jzj-os/ 后 src-feeds 起不来，报 apscheduler 找不到 | `.venv` 不认搬过家的路径：`bin/uvicorn` 等可执行脚本的 shebang 写死旧绝对路径 | `rm -rf .venv && uv sync` 重建（me-life 同样处理） | 目录移动/改名后必须重建 Python venv |
+| 2026-12-12 | src-feeds 重建 venv 时 uv sync 反复超时（watchfiles/sqlalchemy/uvloop 下载失败） | uv.lock 钉死官方 PyPI 地址，换清华镜像无效，直连官方源过慢 | `HTTPS_PROXY=http://127.0.0.1:7897 uv sync` 走 Clash 代理 | 国内网络下 uv sync 用代理，不动 uv.lock |
 | 2026-12-12 | launchd 的 feed-curator 在旧路径已消失的情况下仍在运行 | Mac 重启时 RunAtLoad 拉起，进程引用的是启动时还存在的旧路径 | 修 plist 路径 → bootout → bootstrap | launchd 引用的路径要跟目录改名同步修 |
