@@ -22,14 +22,7 @@
 - [x] `CLAUDE.md` 元仓库入口
 - [ ] P1 收尾产生的待办：`os status` 揪出的问题随时清零（steward 未推送提交已于 2026-12-07 处理）
 
-## P2 手机 app 链路验证（不写代码）
-
-- [ ] mac-mini 装 Tailscale，开 Tailscale Serve
-- [ ] 打开龙虾 `/v1/chat/completions`，配 token
-- [ ] 手机用现成的 OpenAI 兼容客户端连上，和龙虾对话
-- [ ] 确认 main session key，验证 app 与微信共享上下文
-
-## P3 事业助理 + 端到端测试
+## P2 事业助理 + 端到端测试
 
 事业助理的数据最多（deputy、feed-curator、order-scout），学习价值大，隐私压力小。
 
@@ -40,20 +33,29 @@
 - [ ] 接 OpenViking（火山云托管），只放「可上云」级别的内容，对比有无记忆的效果
 - [ ] 给 order-scout 加只读 MCP
 
-## P4 生活循环 + compass 目标循环
+## P3 生活循环 + compass 目标循环
 
 - [ ] 龙虾的 HEARTBEAT 清单：晨报、晚间复盘、周复盘
 - [ ] compass 新增 KR 数据来源绑定与 check-in 记录（走 compass 自己的开发流程）
 - [ ] 周复盘跑通：助理取数 → 写 check-in → 读 anchor `shared_status` 定下周负荷
 
-## P5 生活助理
+## P4 生活助理
 
 - [ ] 用 pi 装配，接 steward / anchor（credi-insights 经 steward）
 - [ ] 本地记忆选型（只留本地级别的内容）
 - [ ] 落实 anchor 的隐私边界：原文不出助理、trace 脱敏
 - [ ] 公共状态：龙虾转述 vs 共享记忆，做对比实验
 
-## P6 自己的手机 app
+## P5 手机 app（放最后）
+
+先验证链路（不写代码）：
+
+- [ ] mac-mini 装 Tailscale，开 Tailscale Serve
+- [ ] 打开龙虾 `/v1/chat/completions`，配 token
+- [ ] 手机用现成的 OpenAI 兼容客户端连上，和龙虾对话
+- [ ] 确认 main session key，验证 app 与微信共享上下文
+
+再做自己的 app：
 
 - [ ] 语音为主的交互：识别、合成、打断、免看屏幕
 - [ ] 讲知识场景：素材来自 feed-curator 资讯和 deputy 学习模块
