@@ -1,6 +1,6 @@
 # Personal OS 架构说明
 
-> 状态：v0.1 草案（2026-12-05），由架构讨论整理而来。标注「待定」的地方见 [roadmap.md](roadmap.md#待定问题)。
+> 状态：v0.2（2026-12-12）。v0.1 之后的调整：龙虾定位为长期保留的指挥 agent；两个助理用 pi 装配、能力层不改造；补充 loop 设计、端到端测试、OpenViking（火山云）与 compass 目标循环。标注「待定」的地方见 [roadmap.md](roadmap.md#待定问题)。
 
 ## 1. 定位与目标
 
@@ -19,12 +19,12 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 交互层      微信                         手机 app（语音为主）
               └──────────────┬──────────────┘
                              ▼
-入口层      龙虾 OpenClaw（mac-mini）
-            唯一的对话入口 · 目标管理（直接用 compass）· 分派任务 · 跨领域权衡
-                    ┌────────┴────────┐
-                    ▼                 ▼
-助理层      事业助理（pi）        生活助理（pi）
-            独立人设/记忆/评测    独立人设/记忆/评测
+指挥层      龙虾 OpenClaw（mac-mini，长期保留）
+            唯一入口 · 生活循环 · 管 compass · 派发 · 汇总 · 转达审批
+                    ┌────── MCP ask ──┴── MCP ask ──────┐
+                    ▼                                   ▼
+助理层      事业助理（pi 装配）                  生活助理（pi 装配）
+            人设 / skill / 任务循环 / 记忆       人设 / skill / 任务循环 / 本地记忆
                     │                 │
                     ▼                 ▼
 能力层      deputy                steward
@@ -36,8 +36,10 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 核心原则：
 
 - **只有一个对话入口。** 我只和龙虾说话，不直接面对两个助理。这样不会出现「微信里说过的事，app 不知道」这种两个大脑的割裂。
-- **龙虾管目标，助理管领域。** 目标天然跨领域，放在最上层；助理只管自己那一块，工具少、提示词聚焦。
-- **龙虾不替换。** 龙虾本身就是基于 pi 的产品（OpenClaw 依赖 `@mariozechner/pi-agent-core` 等包），我自己的助理也基于 pi（1.0，`@earendil-works/*`），技术栈一致，龙虾可以当成学习对照。
+- **龙虾是指挥 agent，长期保留。** 它只做五件事：① 唯一对话入口（微信，以后加手机 app）；② 跑生活循环（晨报、晚间复盘、周复盘、季度 OKR）；③ 管方向，只有它读写 compass；④ 派发与汇总，领域内的事交给对应助理，跨领域的事分别问再自己权衡；⑤ 助理提出的待审批改动由它提醒我。除 compass 外，它不直接调领域工具，这样它的工具少、上下文干净。
+- **助理用 pi 装配，能力层不改造。** pi 的长处是装配（人设、skill、extension、MCP），所以助理是「pi + 本领域 MCP 工具 + skill」，8 个系统原样当工具用，不把 pi 塞进去改造。能力层的 FastAPI 和看板保留，作为我审批和查看数据的地方。以后的新功能先做成 MCP 工具 + skill，UI 只留门禁页和只读看板。
+- **助理只对外暴露一个 MCP 工具 `ask(task, context)`。** 龙虾挂两个 MCP 就能调用助理，不依赖 OpenClaw 内部机制，助理也能单独测试。
+- **技术栈一致。** 龙虾本身基于 pi（OpenClaw 依赖 `@mariozechner/pi-agent-core` 等包），助理用 pi 1.0（`@earendil-works/*`），龙虾可以当学习对照。
 - **能力层不调 LLM。** compass / deputy / steward / anchor 是纯逻辑后端，「听懂」都在 agent 侧。数据源层（feed-curator、credi-insights、order-scout）内部可以有 AI，用于采集和解析。
 
 ## 3. 系统清单
@@ -48,7 +50,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 |---|---|---|---|---|---|---|
 | compass | 龙虾 | 判断/记录 | Py + FastAPI + fastmcp | SQLite | 8902 | stdio |
 | deputy | 事业助理 | 判断/记录 | Py + FastAPI + 官方 mcp SDK | SQLite | 8899 | stdio |
-| order-scout | 事业助理 | 数据源 | TS pnpm monorepo + Prisma | Postgres | 3100 | 无 |
+| order-scout | 事业助理 | 数据源 | TS pnpm monorepo + Prisma | Postgres | 3100 | 无（计划加只读 MCP） |
 | feed-curator | 事业助理 | 数据源 | Py 3.14 + 官方 mcp SDK | MySQL | 9003 | HTTP |
 | we-mp-rss | 事业助理（经 feed-curator） | 数据源 | Py（上游 fork） | MySQL | 9001 | 无 |
 | steward | 生活助理 | 判断/记录 | Py + FastAPI + fastmcp | SQLite | 8901 | stdio |
@@ -59,7 +61,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 
 | 组件 | 用途 | 开发机 | 备注 |
 |---|---|---|---|
-| RSSHub | feed-curator 的 RSS 桥接 | Docker 容器 `rsshub`，1200 | feed-curator 文档写的 9002，两边口径待统一 |
+| RSSHub | feed-curator 的 RSS 桥接 | harbor `infra/docker-compose.yml`，1200 | feed-curator 文档写的 9002，两边口径待统一 |
 | MySQL | feed-curator / we-mp-rss / credi-insights | brew，3306 | |
 | Postgres | order-scout | brew，5432 | |
 | Chrome 调试浏览器 | order-scout 采集复用 CDP 会话 | 9222，手动开 | |
@@ -72,25 +74,56 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 4. **每条跨系统调用只有一个出口模块。** 沿用 deputy `services/curator.py` 的做法：集中封装、统一错误转译、下游不可用时降级。
 5. **门禁规则**：会改动「真源」的写操作（项目状态、OKR）走提议 → 我批准；记录型数据（打卡、饮食、情绪）直接写入。目前 deputy 与 compass 各有一份门禁实现，等第三个系统需要时再抽成公共代码。
 
-## 5. 记忆与评测
+## 5. Agent 设计
 
-两个助理是我学习 agent 的主战场，记忆和评测要从一开始接进去。
+两个助理是我学习 agent 的主战场。loop、记忆、测试从第一个助理开始就要有。
 
-**记忆（OpenViking，待评估）**
+### 5.1 三层 loop
 
-- 每个助理有自己的私有记忆空间，存领域内的长期上下文。
-- 另设一份三方可读的**公共状态**：当前目标、本周负荷、压力等级等抽象信息，避免每次都靠龙虾转述。
-- 公共状态靠龙虾转述还是放共享记忆空间，是一个值得做对比实验的设计点。
+| 层 | 周期 | 谁来跑 | 说明 |
+|---|---|---|---|
+| 回合内 | 秒级 | pi 自带的 agent loop | 调工具 → 看结果 → 再调 |
+| 任务 | 分钟到小时 | 助理内，用 pi extension 实现 | 接任务 → 拆解执行 → 自检 → 回报龙虾 |
+| 生活 | 日 / 周 / 季 | 龙虾的心跳与定时任务 | 晨报、晚间复盘、周复盘、季度 OKR；具体做什么写进龙虾的 HEARTBEAT 清单 |
 
-**观测与评测（Langfuse，自托管）**
+Personal OS 的价值主要在生活循环，compass 是这一层的账本（见 5.4）。
 
-- 部署在 mac-mini 上，所有 trace 不出家门。
-- 每个助理有独立的评测集，来源是我和龙虾的真实对话（脱敏后）。
-- 评测的对照组是龙虾：同一个问题，助理答得是否比龙虾直接调工具更好。
+### 5.2 记忆（OpenViking，火山云托管）
+
+OpenViking 是火山开源的 agent 上下文数据库（AGPL-3.0），把记忆、知识检索和 skill 放在一起管。用火山云托管版，省去运维。它通过 extension 或 MCP 接入 pi 助理。
+
+托管意味着数据上云，所以按敏感度分两级：
+
+| 级别 | 内容 | 存哪 |
+|---|---|---|
+| 可上云 | feed-curator 资讯、学习笔记、事业项目上下文、一般偏好 | OpenViking 托管 |
+| 只留本地 | anchor 全部内容、credi-insights 交易明细、steward 身体数据 | 生活助理的本地记忆（待选型） |
+
+另设一份三方可读的**公共状态**（当前目标、本周负荷、压力等级等抽象信息）。它靠龙虾转述还是放共享记忆空间，留作对比实验。
+
+### 5.3 端到端测试与评测
+
+每条测试剧本包含四项：用户说了什么、应该调哪些工具、跑完后数据库应该是什么状态、回复怎么打分。
+
+- 测试程序通过 pi 的 SDK / RPC 直接驱动助理，后端连测试库副本，可以换模型、可以重放。
+- 每条剧本检查三样：工具调用轨迹、数据库结果、LLM 对回复的评分。
+- 例子：「今天跑了 5 公里」→ 期望调了 `log_workout`，测试库多一条运动记录，回复里没有 anchor 的内容。
+- 改 skill、改提示词、换模型时整套跑一遍。agent 改了自己的 skill 后也用这套回归自检。
+- 轨迹和分数进 Langfuse（自托管在 mac-mini，trace 不出家门）。剧本来源包括我和龙虾的真实对话（脱敏后）。
+- 测试程序和剧本放 harbor。
+
+### 5.4 compass：目标循环的账本
+
+compass 现在只存 OKR、打快照、走门禁，KR 进度要我自己想起来更新，循环转不起来。改成：
+
+1. **每个 KR 绑定一个数据来源。** 例如「本季度接 3 单」绑 order-scout，「每周运动 3 次」绑 steward，「月支出不超过 X」绑 credi-insights。
+2. **周复盘时写一次 check-in。** 龙虾让两个助理各自取数，算出每个 KR 的当前值，写进 compass 新增的 check-in 记录（日期、KR、当前值、信心、备注）。compass 自己不连别的系统，符合「判断层之间不直连」。
+3. **用状态定负荷。** 周复盘同时读 anchor 的 `shared_status`，决定下周排多少事。
+4. **季度末调目标。** 按 check-in 的趋势调整 OKR，再打一个新快照。
 
 ## 6. 隐私边界
 
-- **数据不出家门**：所有 SQLite / MySQL / Postgres 数据只在本机，db 文件 gitignore；Langfuse 与记忆库自托管。
+- **数据不出家门**：所有 SQLite / MySQL / Postgres 数据只在本机，db 文件 gitignore；Langfuse 自托管。唯一例外是 OpenViking 托管版，只放 5.2 里「可上云」级别的内容。
 - **anchor 原文只留在生活助理。** anchor 对外的唯一出口是 `shared_status`（压力等级、领域分布、打卡天数、模板摘要）。生活助理往上交给龙虾、往公共状态写的，都只能是这个级别的抽象信息。
 - **trace 也是隐私。** anchor 相关的 trace 要么不进 Langfuse，要么只记结构不记原文，具体做法待定。
 - **远程访问只走 tailnet**，不暴露到公网。
