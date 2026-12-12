@@ -1,16 +1,27 @@
-# harbor · Personal OS 元仓库
+# os-hub · Personal OS 管理仓库
 
-harbor 是 Personal OS 的管理层：统一管理 8 个子系统仓库（软链接见 `repos/`，不进 git）、架构真源与运维规范。业务逻辑都在子仓库里，harbor 不写业务代码。
+os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 的管理层：统一管理同组织下的子系统仓库、架构真源与运维规范。业务逻辑都在子仓库里，os-hub 不写业务代码。
+
+## 仓库布局（层-职能命名，见 docs/architecture.md 第 3 节）
+
+| 前缀 | 含义 | 仓库 |
+|---|---|---|
+| os- | 管理层 | 本仓库 |
+| agent- | agent 层 | agent-crew（两个 pi 助理、龙虾配置、端到端测试） |
+| me- | 个人数据层（关于我的事实） | me-goals / me-todo / me-life / me-mind |
+| src- | 外部数据层（以读为主） | src-feeds / src-gigs / src-bills / src-we-mp-rss |
+
+改名对照：compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-we-mp-rss。**只改了仓库名**：代码里的包名、MCP 名、环境变量（如 `STEWARD_DB`）、数据库文件名暂未改。
 
 ## 文档地图（动手前先读相关章节）
 
-- `docs/architecture.md`：整体架构（龙虾入口 + 事业/生活两个 pi 助理 + 能力层）、分层规则、隐私边界
-- `docs/ops.md`：**运维规范**——端口服务总表、Git 规矩（deputy/feed-curator 禁止直接 push main）、环境变量登记、故障档案。任何服务操作 / 排障先查这里
-- `docs/roadmap.md`：P0-P5 路线图与待定问题
+- `docs/architecture.md`：整体架构（龙虾指挥 + 两个 pi 助理 + me-/src- 两层）、分层规则、Agent 设计、隐私边界
+- `docs/ops.md`：**运维规范**——端口服务总表、Git 规矩（me-todo / src-feeds 禁止直接 push main）、环境变量登记、故障档案。任何服务操作 / 排障先查这里
+- `docs/roadmap.md`：路线图与待定问题
 
 ## 在这个仓库工作的规矩
 
-- 8 个子系统仓库原地不动，harbor 通过 `repos/` 软链接引用（`bin/link-repos` 重建）
+- 服务与仓库清单的唯一来源是 `repos.yaml`；运维入口是 `bin/os`（list / status / doctor / up / down）
 - 子仓库的改动一律在子仓库自己的仓库里提交，遵循它自己的 CLAUDE.md 规矩
-- harbor 自身可直接推 main，约定式 commit message
-- 端口、部署方式、环境变量有变化时，同步更新 `docs/ops.md`（各 AI 都以它为准）
+- os-hub 自身可直接推 main，约定式 commit message
+- 端口、部署方式、环境变量、仓库改名有变化时，同步更新 `docs/ops.md`（各 AI 都以它为准）

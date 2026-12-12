@@ -26,13 +26,13 @@
 
 只改仓库名、目录、远端和清单，代码里的包名、MCP 名、环境变量、数据库文件名不动。
 
-- [ ] 用户手动把仓库转到组织 `jzj-os` 并改名：harbor→os-hub、compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-we-mp-rss；组织里新建 agent-crew
-- [ ] 本地 10 个目录收进 `~/Projects/jzj-os/` 并改名（之后 `repos/` 软链接可以不要）
-- [ ] 开发机：目录改名、git 远端更新、`repos.yaml` 更新、`bin/os link` 重建软链接
-- [ ] 修写死的路径：steward 默认读 `~/Projects/credi-insights`（`app/finance/backend.py:16` 及测试）、feed-curator 的 launchd plist
-- [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，顺手改）；deputy / feed-curator 的改动走 PR
-- [ ] mac-mini 同步步骤写进 `ops.md`：先只改远端地址，目录名以后统一整理部署时再动
+- [x] 仓库已全部转入组织 `jzj-os` 并改名（用户手动完成，2026-12-12）：harbor→os-hub、compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-we-mp-rss
+- [x] 本地 9 个目录收进 `~/Projects/jzj-os/` 并改名，远端全部更新；`repos/` 软链接机制已删除（仓库本就在一起）
+- [x] 修写死的路径：me-life 默认读 `~/Projects/jzj-os/src-bills`（已提交推送）；src-feeds 的 launchd plist 路径已修，`.venv` 因搬家重建
+- [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，暂不阻塞）
+- [ ] mac-mini 同步步骤已写进 `ops.md` §6：先只改远端地址，目录名以后统一整理部署时再动
 - [ ] 新建 agent-crew 仓库并搭骨架
+- [ ] **组织内 9 个仓库目前是 PUBLIC，建议转 private（待用户确认）**
 
 ## P2 事业助理 + 端到端测试
 

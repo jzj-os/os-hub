@@ -13,58 +13,58 @@
 #   note     备注写这里，别加新字段类型
 
 repos:
-  - name: compass
-    repo: compass
+  - name: me-goals
+    repo: me-goals
     layer: 判断/记录
     owner: 龙虾
     port: 8902
     kind: uvicorn
     start: uv run uvicorn app.api:app --port 8902
-  - name: deputy
-    repo: deputy
+  - name: me-todo
+    repo: me-todo
     layer: 判断/记录
     owner: 事业助理
     port: 8899
     kind: uvicorn
     start: uv run uvicorn app.api:app --port 8899
-  - name: steward
-    repo: steward
+  - name: me-life
+    repo: me-life
     layer: 判断/记录
     owner: 生活助理
     port: 8901
     kind: uvicorn
     start: uv run uvicorn app.web.server:app --port 8901
-  - name: anchor
-    repo: anchor
+  - name: me-mind
+    repo: me-mind
     layer: 判断/记录
     owner: 生活助理
     port: 8903
     kind: uvicorn
     start: uv run uvicorn app.api:app --port 8903
-  - name: feed-curator
-    repo: feed-curator
+  - name: src-feeds
+    repo: src-feeds
     layer: 数据源
     owner: 事业助理
     port: 9003
     kind: launchd
     plist: com.feed-curator.plist
-    note: 开发机不配 PIPES_EXPORT_GIT；启动需先 source .env（见仓库 CLAUDE.md）
-  - name: we-mp-rss
-    repo: we-mp-rss
+    note: 程序名仍是 feed-curator；启动需先 source .env（见仓库 CLAUDE.md）；开发机不配 PIPES_EXPORT_GIT
+  - name: src-we-mp-rss
+    repo: src-we-mp-rss
     layer: 数据源
     owner: 事业助理
     port: 9001
     kind: manual
     note: 开发机一般不跑；生产在 mac-mini
-  - name: credi-insights
-    repo: credi-insights
+  - name: src-bills
+    repo: src-bills
     layer: 数据源
     owner: 生活助理
     port: 3000
     kind: manual
     note: Next.js + pm2，steward 经 MCP stdio 子进程调用，看板可不起
-  - name: order-scout
-    repo: order-scout
+  - name: src-gigs
+    repo: src-gigs
     layer: 数据源
     owner: 事业助理
     port: 3100

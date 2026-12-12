@@ -72,7 +72,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 | src-bills | credi-insights | 信用卡账单 | 生活助理（经 me-life） | Next.js + Prisma | MySQL | 3000 | stdio |
 | src-we-mp-rss | we-mp-rss | 公众号 RSS（上游 fork，保留原项目名） | 事业助理（经 src-feeds） | Py | MySQL | 9001 | 无 |
 
-**改名范围**：只改 GitHub 仓库名、本地目录、git 远端和 `repos.yaml`。代码里的包名、MCP 名字、环境变量（如 `STEWARD_DB`）、数据库文件名暂时不动，所以 me-life 里的程序仍叫 steward。改名尚未执行，执行步骤见 [roadmap.md](roadmap.md)。
+**改名范围**：只改 GitHub 仓库名、本地目录、git 远端和 `repos.yaml`。代码里的包名、MCP 名字、环境变量（如 `STEWARD_DB`）、数据库文件名暂时不动，所以 me-life 里的程序仍叫 steward。**改名已于 2026-12-12 执行完毕**：9 个仓库转入 GitHub 组织 `jzj-os`，本地统一在 `~/Projects/jzj-os/`；mac-mini 同远端步骤见 ops.md §6.1。
 
 基础设施（不属于任何仓库）：
 

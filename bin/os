@@ -7,7 +7,7 @@
   os doctor            环境体检：git 远端、基础设施、launchd、端口
   os up <name>         启动一个服务（uvicorn/node/launchd/compose）
   os down <name>       停止一个服务（杀端口进程 / bootout / compose down）
-  os link              重建 repos/ 软链接（bin/link-repos 的实体）
+仓库都在本脚本的上级目录（~/Projects/jzj-os/）下。
 仅管理开发机；mac-mini 由其运维窗口按 docs/ops.md 操作。
 """
 
@@ -60,7 +60,7 @@ def entry(groups: dict, name: str) -> dict | None:
 
 
 def repo_dir(item: dict) -> Path:
-    return HARBOR / "repos" / item.get("repo", item["name"])
+    return HARBOR.parent / item.get("repo", item["name"])
 
 
 # ---------- git / 系统命令封装 ----------
@@ -236,27 +236,9 @@ def cmd_down(name: str) -> int:
     return 0
 
 
-def cmd_link() -> int:
-    groups = load_config()
-    repos_dir = HARBOR / "repos"
-    repos_dir.mkdir(exist_ok=True)
-    missing = 0
-    for item in groups.get("repos", []):
-        target = Path(HARBOR.parent) / item["repo"]
-        if not (target / ".git").exists():
-            print(f"缺失 {item['repo']}（{target}）", file=sys.stderr)
-            missing += 1
-            continue
-        link = repos_dir / item["repo"]
-        if not (link.exists() and link.resolve() == target.resolve()):
-            link.symlink_to(target)
-            print(f"已链接 repos/{item['repo']}")
-    sys.exit(1 if missing else 0)
-
-
 COMMANDS = {
     "list": (cmd_list, 0), "status": (cmd_status, 0), "doctor": (cmd_doctor, 0),
-    "up": (cmd_up, 1), "down": (cmd_down, 1), "link": (cmd_link, 0),
+    "up": (cmd_up, 1), "down": (cmd_down, 1),
 }
 
 if __name__ == "__main__":

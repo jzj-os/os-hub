@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# 重建 repos/ 软链接（实体在 bin/os link，清单来自 repos.yaml）
-exec "$(dirname "$0")/os" link
