@@ -38,7 +38,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 核心原则：
 
 - **只有一个对话入口。** 我只和龙虾说话，不直接面对两个助理。这样不会出现「微信里说过的事，app 不知道」这种两个大脑的割裂。
-- **龙虾是指挥 agent，长期保留。** 它只做五件事：① 唯一对话入口（微信，以后加手机 app）；② 跑生活循环（晨报、晚间复盘、周复盘、季度 OKR）；③ 管方向，独管 me-goals（目标），两个助理都碰不到它；④ 派发与汇总，领域内的事交给对应助理，跨领域的事分别问再自己权衡；⑤ 助理提出的待审批改动由它提醒我。除 me-goals 外，它不直接调领域工具，这样它的工具少、上下文干净。
+- **龙虾是指挥 agent，长期保留。** 它只做五件事：① 唯一对话入口（微信，以后加手机 app）；② 跑生活循环（晨报、晚间复盘、周复盘、季度 OKR）；③ 管方向，独占 me-goals（目标）的**写权**（check-in、快照、调目标，过门禁）；④ 派发与汇总，领域内的事交给对应助理，跨领域的事分别问再自己权衡；⑤ 助理提出的待审批改动由它提醒我。除写 me-goals 外，它不直接调领域工具，这样它的工具少、上下文干净。
 - **助理用 pi 装配，能力层不改造。** pi 的长处是装配（人设、skill、extension、MCP），所以助理是「pi + 本领域 MCP 工具 + skill」，8 个系统原样当工具用，不把 pi 塞进去改造。能力层的 FastAPI 和看板保留，作为我审批和查看数据的地方。以后的新功能先做成 MCP 工具 + skill，UI 只留门禁页和只读看板。（2026-12-12 评估过把 me-goals / me-todo / me-life / me-mind 合并成一个统一的结构化存储，决定不做，保持现状。）
 - **助理只对外暴露一个 MCP 工具 `ask(task, context)`。** 龙虾挂两个 MCP 就能调用助理，不依赖 OpenClaw 内部机制，助理也能单独测试。
 - **技术栈一致。** 龙虾本身基于 pi（OpenClaw 依赖 `@mariozechner/pi-agent-core` 等包），助理用 pi 1.0（`@earendil-works/*`），龙虾可以当学习对照。
@@ -63,7 +63,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 |---|---|---|---|---|---|---|---|
 | os-hub | harbor | 总管 | — | 脚本 + 文档 | — | — | — |
 | agent-crew | （新建） | 两个 pi 助理 + 龙虾配置 + 端到端测试 | — | TS（待建） | — | — | 对外 `ask` |
-| me-goals | compass | 目标（OKR） | 龙虾 | Py + FastAPI + fastmcp | SQLite | 8902 | stdio |
+| me-goals | compass | 目标（OKR） | 龙虾独占写权；两助理只读本领域 | Py + FastAPI + fastmcp | SQLite | 8902 | stdio |
 | me-todo | deputy | 待办（项目、主攻、情报问答、讲武堂） | 事业助理 | Py + FastAPI + 官方 mcp SDK | SQLite | 8899 | stdio |
 | me-life | steward | 生活（运动、饮食、身体、通勤、消费汇总） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8901 | stdio |
 | me-mind | anchor | 心理（打卡、压力、模式、冲动） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8903 | stdio |
@@ -87,9 +87,10 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 
 1. **助理之间不直接通信。** 跨领域的问题（例如「这周状态差，这个单要不要接」）由龙虾分别问两个助理，再自己权衡。
 2. **`me-` 之间不直连。** me-goals / me-todo / me-life / me-mind 互相不调用。
-3. **`me-` 可以调用本领域的 `src-`，反过来不行。** 现有直连都符合：me-todo → src-feeds（HTTP）、me-life → src-bills（MCP stdio）、src-feeds → src-we-mp-rss（HTTP，同层的数据源链）。
-4. **每条跨系统调用只有一个出口模块。** 沿用 me-todo `services/curator.py` 的做法：集中封装、统一错误转译、下游不可用时降级。
-5. **门禁规则**：会改动「真源」的写操作（项目状态、OKR）走提议 → 我批准；记录型数据（打卡、饮食、情绪）直接写入。目前 me-todo 与 me-goals 各有一份门禁实现，等第三个系统需要时再抽成公共代码。
+3. **me-goals 写权归龙虾，读权分领域。** 两个助理各有只读工具，只能看到自己领域的 KR（事业 KR 给 career，生活 KR 给 life）；check-in、版本快照、调目标都只有龙虾能写，过门禁。周复盘时龙虾向助理要数，自己落笔。
+4. **`me-` 可以调用本领域的 `src-`，反过来不行。** 现有直连都符合：me-todo → src-feeds（HTTP）、me-life → src-bills（MCP stdio）、src-feeds → src-we-mp-rss（HTTP，同层的数据源链）。
+5. **每条跨系统调用只有一个出口模块。** 沿用 me-todo `services/curator.py` 的做法：集中封装、统一错误转译、下游不可用时降级。
+6. **门禁规则**：会改动「真源」的写操作（项目状态、OKR）走提议 → 我批准；记录型数据（打卡、饮食、情绪）直接写入。目前 me-todo 与 me-goals 各有一份门禁实现，等第三个系统需要时再抽成公共代码。
 
 ## 5. Agent 设计
 
@@ -134,7 +135,7 @@ OpenViking 是火山开源的 agent 上下文数据库（AGPL-3.0），把记忆
 me-goals 现在只存 OKR、打快照、走门禁，KR 进度要我自己想起来更新，循环转不起来。改成：
 
 1. **每个 KR 绑定一个数据来源。** 例如「本季度接 3 单」绑 order-scout，「每周运动 3 次」绑 steward，「月支出不超过 X」绑 credi-insights。
-2. **周复盘时写一次 check-in。** 龙虾向两个助理要数（各算各领域的 KR 当前值），拿到数值后由**龙虾自己**写进 me-goals 新增的 check-in 记录（日期、KR、当前值、信心、备注）。助理不碰 me-goals——「只有龙虾读写 me-goals」是硬规则；me-goals 自己也不连别的系统。
+2. **周复盘时写一次 check-in。** 两个助理平时就能只读自己领域的 KR；复盘时龙虾向它们要数（各算各领域的 KR 当前值），拿到数值后由**龙虾自己**写进 me-goals 新增的 check-in 记录（日期、KR、当前值、信心、备注）。写权只在龙虾手里，读权按领域分——这是硬规则；me-goals 自己也不连别的系统。
 3. **用状态定负荷。** 周复盘同时读 anchor 的 `shared_status`，决定下周排多少事。
 4. **季度末调目标。** 龙虾按 check-in 的趋势给出调整建议，我批准后打一个新快照（me-goals 的门禁照常生效）。
 

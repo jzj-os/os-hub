@@ -8,7 +8,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 |---|---|---|
 | os- | 管理层 | 本仓库 |
 | agent- | agent 层 | agent-crew（两个 pi 助理、龙虾配置、端到端测试） |
-| me- | 个人数据层（关于我的事实） | me-goals（龙虾独管）/ me-todo / me-life / me-mind |
+| me- | 个人数据层（关于我的事实） | me-goals（写权归龙虾，读权分领域）/ me-todo / me-life / me-mind |
 | src- | 外部数据层（以读为主） | src-feeds / src-gigs / src-bills / src-we-mp-rss |
 
 改名对照：compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-we-mp-rss。**只改了仓库名**：代码里的包名、MCP 名、环境变量（如 `STEWARD_DB`）、数据库文件名暂未改。
