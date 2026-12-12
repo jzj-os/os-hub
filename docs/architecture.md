@@ -37,7 +37,7 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 
 - **只有一个对话入口。** 我只和龙虾说话，不直接面对两个助理。这样不会出现「微信里说过的事，app 不知道」这种两个大脑的割裂。
 - **龙虾是指挥 agent，长期保留。** 它只做五件事：① 唯一对话入口（微信，以后加手机 app）；② 跑生活循环（晨报、晚间复盘、周复盘、季度 OKR）；③ 管方向，只有它读写 compass；④ 派发与汇总，领域内的事交给对应助理，跨领域的事分别问再自己权衡；⑤ 助理提出的待审批改动由它提醒我。除 compass 外，它不直接调领域工具，这样它的工具少、上下文干净。
-- **助理用 pi 装配，能力层不改造。** pi 的长处是装配（人设、skill、extension、MCP），所以助理是「pi + 本领域 MCP 工具 + skill」，8 个系统原样当工具用，不把 pi 塞进去改造。能力层的 FastAPI 和看板保留，作为我审批和查看数据的地方。以后的新功能先做成 MCP 工具 + skill，UI 只留门禁页和只读看板。
+- **助理用 pi 装配，能力层不改造。** pi 的长处是装配（人设、skill、extension、MCP），所以助理是「pi + 本领域 MCP 工具 + skill」，8 个系统原样当工具用，不把 pi 塞进去改造。能力层的 FastAPI 和看板保留，作为我审批和查看数据的地方。以后的新功能先做成 MCP 工具 + skill，UI 只留门禁页和只读看板。（2026-12-12 评估过把 compass / deputy / steward / anchor 合并成一个统一的结构化存储，决定不做，保持现状。）
 - **助理只对外暴露一个 MCP 工具 `ask(task, context)`。** 龙虾挂两个 MCP 就能调用助理，不依赖 OpenClaw 内部机制，助理也能单独测试。
 - **技术栈一致。** 龙虾本身基于 pi（OpenClaw 依赖 `@mariozechner/pi-agent-core` 等包），助理用 pi 1.0（`@earendil-works/*`），龙虾可以当学习对照。
 - **能力层不调 LLM。** compass / deputy / steward / anchor 是纯逻辑后端，「听懂」都在 agent 侧。数据源层（feed-curator、credi-insights、order-scout）内部可以有 AI，用于采集和解析。
