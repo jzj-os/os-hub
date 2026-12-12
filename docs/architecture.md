@@ -1,6 +1,6 @@
 # Personal OS 架构说明
 
-> 状态：v0.2（2026-12-12）。v0.1 之后的调整：龙虾定位为长期保留的指挥 agent；两个助理用 pi 装配、能力层不改造；补充 loop 设计、端到端测试、OpenViking（火山云）与 compass 目标循环。标注「待定」的地方见 [roadmap.md](roadmap.md#待定问题)。
+> 状态：v0.3（2026-12-12）。v0.3：能力层拆成个人数据层（`me-`）和外部数据层（`src-`），仓库统一按「层-职能」改名（见第 3 节，改名待执行）。v0.2：龙虾定位为长期保留的指挥 agent；两个助理用 pi 装配、能力层不改造；补充 loop 设计、端到端测试、OpenViking（火山云）与 compass 目标循环。标注「待定」的地方见 [roadmap.md](roadmap.md#待定问题)。
 
 ## 1. 定位与目标
 
@@ -25,12 +25,14 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
                     ▼                                   ▼
 助理层      事业助理（pi 装配）                  生活助理（pi 装配）
             人设 / skill / 任务循环 / 记忆       人设 / skill / 任务循环 / 本地记忆
-                    │                 │
-                    ▼                 ▼
-能力层      deputy                steward
-            order-scout           credi-insights
-            feed-curator          anchor
-              └ we-mp-rss / RSSHub
+                    │                                   │
+                    ▼                                   ▼
+个人数据层  me-todo 待办                         me-life 生活
+（me-）     me-goals 目标（龙虾直接用）           me-mind 心理
+                    │                                   │
+外部数据层  src-feeds 资讯                       src-bills 账单
+（src-）    src-gigs 商机
+            src-wechat 公众号 / RSSHub
 ```
 
 核心原则：
@@ -46,16 +48,31 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 
 端口为开发机与仓库文档中的口径，线上 mac-mini 的实际端口以部署为准。
 
-| 系统 | 归属 | 类型 | 栈 | 存储 | 看板端口 | MCP |
-|---|---|---|---|---|---|---|
-| compass | 龙虾 | 判断/记录 | Py + FastAPI + fastmcp | SQLite | 8902 | stdio |
-| deputy | 事业助理 | 判断/记录 | Py + FastAPI + 官方 mcp SDK | SQLite | 8899 | stdio |
-| order-scout | 事业助理 | 数据源 | TS pnpm monorepo + Prisma | Postgres | 3100 | 无（计划加只读 MCP） |
-| feed-curator | 事业助理 | 数据源 | Py 3.14 + 官方 mcp SDK | MySQL | 9003 | HTTP |
-| we-mp-rss | 事业助理（经 feed-curator） | 数据源 | Py（上游 fork） | MySQL | 9001 | 无 |
-| steward | 生活助理 | 判断/记录 | Py + FastAPI + fastmcp | SQLite | 8901 | stdio |
-| credi-insights | 生活助理（经 steward） | 数据源 | Next.js + Prisma | MySQL | 3000 | stdio |
-| anchor | 生活助理 | 判断/记录 | Py + FastAPI + fastmcp | SQLite | 8903 | stdio |
+**命名规则：前缀表示层，后缀表示职能。**
+
+| 层 | 前缀 | 存什么 |
+|---|---|---|
+| 总管 | `os-` | 管理层：清单、脚本、文档、基础设施 |
+| agent 层 | `agent-` | 不存数据，负责理解、判断、执行 |
+| 个人数据层 | `me-` | 关于我的事实；agent 写入，重要改动要我批准；系统本身不调 LLM |
+| 外部数据层 | `src-` | 外面的信息从这里进来；agent 以读为主，也会改配置、做标记（已读、收藏、交付回填），但不在这里记关于我的事实 |
+
+个人数据层的 4 个系统存储方式相同，但语义和规则各不一样（版本快照、状态机、隐私红线），所以**同层不合并**，保持独立仓库，只统一写法和门禁方式。
+
+| 新名 | 原名 | 职能 | 归属 | 栈 | 存储 | 看板端口 | MCP |
+|---|---|---|---|---|---|---|---|
+| os-hub | harbor | 总管 | — | 脚本 + 文档 | — | — | — |
+| agent-crew | （新建） | 两个 pi 助理 + 龙虾配置 + 端到端测试 | — | TS（待建） | — | — | 对外 `ask` |
+| me-goals | compass | 目标（OKR） | 龙虾 | Py + FastAPI + fastmcp | SQLite | 8902 | stdio |
+| me-todo | deputy | 待办（项目、主攻、情报问答、讲武堂） | 事业助理 | Py + FastAPI + 官方 mcp SDK | SQLite | 8899 | stdio |
+| me-life | steward | 生活（运动、饮食、身体、通勤、消费汇总） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8901 | stdio |
+| me-mind | anchor | 心理（打卡、压力、模式、冲动） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8903 | stdio |
+| src-feeds | feed-curator | 资讯 | 事业助理 | Py 3.14 + 官方 mcp SDK | MySQL | 9003 | HTTP |
+| src-gigs | order-scout | 商机与接单 | 事业助理 | TS pnpm monorepo + Prisma | Postgres | 3100 | 无（计划加只读 MCP） |
+| src-bills | credi-insights | 信用卡账单 | 生活助理（经 me-life） | Next.js + Prisma | MySQL | 3000 | stdio |
+| src-wechat | we-mp-rss | 公众号 RSS（上游 fork） | 事业助理（经 src-feeds） | Py | MySQL | 9001 | 无 |
+
+**改名范围**：只改 GitHub 仓库名、本地目录、git 远端和 `repos.yaml`。代码里的包名、MCP 名字、环境变量（如 `STEWARD_DB`）、数据库文件名暂时不动，所以 me-life 里的程序仍叫 steward。改名尚未执行，执行步骤见 [roadmap.md](roadmap.md)。
 
 基础设施（不属于任何仓库）：
 
@@ -69,8 +86,8 @@ Personal OS 是我一个人用的个人操作系统，覆盖目标、事业&金�
 ## 4. 分层与调用规则
 
 1. **助理之间不直接通信。** 跨领域的问题（例如「这周状态差，这个单要不要接」）由龙虾分别问两个助理，再自己权衡。
-2. **判断层之间不直连。** compass / deputy / steward / anchor 互相不调用。
-3. **判断层可以调用本领域的数据源层。** 已有的直连都符合这条：deputy → feed-curator（HTTP）、steward → credi-insights（MCP stdio）、feed-curator → we-mp-rss（HTTP）。
+2. **`me-` 之间不直连。** me-goals / me-todo / me-life / me-mind 互相不调用。
+3. **`me-` 可以调用本领域的 `src-`，反过来不行。** 现有直连都符合：me-todo → src-feeds（HTTP）、me-life → src-bills（MCP stdio）、src-feeds → src-wechat（HTTP，同层的数据源链）。
 4. **每条跨系统调用只有一个出口模块。** 沿用 deputy `services/curator.py` 的做法：集中封装、统一错误转译、下游不可用时降级。
 5. **门禁规则**：会改动「真源」的写操作（项目状态、OKR）走提议 → 我批准；记录型数据（打卡、饮食、情绪）直接写入。目前 deputy 与 compass 各有一份门禁实现，等第三个系统需要时再抽成公共代码。
 

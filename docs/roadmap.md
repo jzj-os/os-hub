@@ -22,6 +22,17 @@
 - [x] `CLAUDE.md` 元仓库入口
 - [ ] P1 收尾产生的待办：`os status` 揪出的问题随时清零（steward 未推送提交已于 2026-12-07 处理）
 
+## P1.5 仓库改名（「层-职能」命名，见 architecture.md 第 3 节）
+
+只改仓库名、目录、远端和清单，代码里的包名、MCP 名、环境变量、数据库文件名不动。
+
+- [ ] GitHub 改名（对外可见，执行前再确认一次）：harbor→os-hub、compass→me-goals、deputy→me-todo、steward→me-life、anchor→me-mind、feed-curator→src-feeds、order-scout→src-gigs、credi-insights→src-bills、we-mp-rss→src-wechat
+- [ ] 开发机：目录改名、git 远端更新、`repos.yaml` 更新、`bin/os link` 重建软链接
+- [ ] 修写死的路径：steward 默认读 `~/Projects/credi-insights`（`app/finance/backend.py:16` 及测试）、feed-curator 的 launchd plist
+- [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，顺手改）；deputy / feed-curator 的改动走 PR
+- [ ] mac-mini 同步步骤写进 `ops.md`：先只改远端地址，目录名以后统一整理部署时再动
+- [ ] 新建 agent-crew 仓库并搭骨架
+
 ## P2 事业助理 + 端到端测试
 
 事业助理的数据最多（deputy、feed-curator、order-scout），学习价值大，隐私压力小。
@@ -67,7 +78,7 @@
 2. **公共状态放哪里？** 龙虾每次转述，还是放进共享记忆空间。
 3. **app 用哪个 session key**，能否与微信共享 main session。
 4. **anchor 相关 trace 的处理**：完全不进 Langfuse，还是只记结构。
-5. **助理代码放哪里？** 放 harbor 的 `agents/` 下，还是各自独立成仓库。
+5. ~~助理代码放哪里？~~ 已定（2026-12-12）：单独建 agent-crew 仓库，两个助理、龙虾配置、端到端测试都放这里。
 6. **MCP 库是否统一？** 判断层目前 deputy 用官方 mcp SDK，其余用 fastmcp。
 7. **mac-mini 上 OpenClaw 的版本**：开发机装的是 2026.2.26，deputy 文档按 2026.10 写，线上以实际为准。
 8. **OpenViking 数据分级**：已定用火山云托管版。按 architecture.md 5.2 分两级（可上云 / 只留本地），分级边界待我确认。
