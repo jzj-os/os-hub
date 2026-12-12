@@ -13,6 +13,13 @@
 #   note     备注写这里，别加新字段类型
 
 repos:
+  - name: agent-crew
+    repo: agent-crew
+    layer: agent
+    owner: 公共
+    port: 0
+    kind: manual
+    note: 两个 pi 助理、龙虾配置、端到端测试（P2 起填充）
   - name: me-goals
     repo: me-goals
     layer: 判断/记录

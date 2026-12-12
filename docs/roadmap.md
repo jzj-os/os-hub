@@ -31,7 +31,7 @@
 - [x] 修写死的路径：me-life 默认读 `~/Projects/jzj-os/src-bills`（已提交推送）；src-feeds 的 launchd plist 路径已修，`.venv` 因搬家重建
 - [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，暂不阻塞）
 - [ ] mac-mini 同步步骤已写进 `ops.md` §6：先只改远端地址，目录名以后统一整理部署时再动
-- [ ] 新建 agent-crew 仓库并搭骨架
+- [x] agent-crew 已建（jzj-os/agent-crew，private，骨架已推）
 - [ ] **组织内 9 个仓库目前是 PUBLIC，建议转 private（待用户确认）**
 
 ## P2 事业助理 + 端到端测试
