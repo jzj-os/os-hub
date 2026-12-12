@@ -45,11 +45,14 @@
 
 ## 4. Git 规矩
 
+**2026-12-12 起全局收紧：所有仓库（含 os-hub）一律分支 + PR，禁止直接 push main。** PR 由用户本人合并。
+
 | 仓库 | 规矩 |
 |---|---|
 | **me-todo**（原 deputy） | ❌ 禁止直接 push main（main 是两处部署的同步源）。功能分支 + PR，用户本人合并。不 force push、不 reset --hard main |
 | **src-feeds**（原 feed-curator） | ❌ 禁止直接 push main。开发走 OpenSpec change（`openspec new change` → proposal → specs → design → tasks → 实现 → 测试）。分支 + PR，用户本人合并 |
-| me-goals / me-life / me-mind / src-bills / src-gigs / src-we-mp-rss / os-hub / agent-crew | 常规：小步提交，约定式 commit message（`feat:` / `fix:` / `docs:` / `chore:`…）。直接推 main 目前允许 ❓各仓库 CLAUDE.md 若另有规矩以其为准 |
+| **os-hub** | ❌ 禁止直接 push main（2026-12-12 起，原「可直接推 main」取消）。分支 + PR |
+| me-goals / me-life / me-mind / src-bills / src-gigs / src-we-mp-rss / agent-crew | 分支 + PR；me-goals / me-life 另有「push 先问」约定，各仓库 CLAUDE.md 细则以仓库为准。约定式 commit message（`feat:` / `fix:` / `docs:` / `chore:`…） |
 
 通用：推送被拒（non-fast-forward）时先 `git fetch` 看远端多了什么，弄清楚再 rebase / merge，**禁止 force push**。
 

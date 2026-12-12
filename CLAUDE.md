@@ -24,5 +24,5 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 
 - 服务与仓库清单的唯一来源是 `repos.yaml`；运维入口是 `bin/os`（list / status / doctor / up / down）
 - 子仓库的改动一律在子仓库自己的仓库里提交，遵循它自己的 CLAUDE.md 规矩
-- os-hub 自身可直接推 main，约定式 commit message
+- **所有仓库（含 os-hub 自身）一律分支 + PR，禁止直接 push main**（2026-12-12 用户定的全局规矩），PR 由用户合并。约定式 commit message
 - 端口、部署方式、环境变量、仓库改名有变化时，同步更新 `docs/ops.md`（各 AI 都以它为准）
