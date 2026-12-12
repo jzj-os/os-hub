@@ -32,7 +32,7 @@
 - [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，暂不阻塞）
 - [ ] mac-mini 同步步骤已写进 `ops.md` §6：先只改远端地址，目录名以后统一整理部署时再动
 - [x] agent-crew 已建（jzj-os/agent-crew，private，骨架已推）
-- [ ] **组织内 9 个仓库目前是 PUBLIC，建议转 private（待用户确认）**
+- [x] 组织内 9 个仓库保持 PUBLIC——用户确认过（2026-12-12）。DB 数据、.env 均在 gitignore 内，无泄漏风险；今后注意不要把含个人内容的文件放进这些仓库
 
 ## P2 事业助理 + 端到端测试
 
