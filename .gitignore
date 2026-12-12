@@ -1,3 +1,7 @@
 .DS_Store
 .env
 *.db
+
+# 部署层本地产物
+deploy/.env
+deploy/volumes/

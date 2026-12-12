@@ -1,0 +1,155 @@
+# mac-mini 部署手册（docker-compose 一键化）
+
+> 读者：mac-mini 运维窗口的 AI。这份手册自包含，按顺序执行即可。
+> 配套文件：`deploy/docker-compose.yml`、`deploy/.env.example`、`deploy/bootstrap.sh`。
+> 2026-12-12 定稿：全部应用进 compose，**龙虾（OpenClaw）与数据库留在宿主机**。
+
+## 1. 部署形态
+
+```
+mac-mini（宿主机）
+├── 龙虾 OpenClaw（原生，不在容器里）── 微信入口、心跳、Tailscale Serve
+├── MySQL（brew 3306）· Postgres（brew 5432）        ← 数据库层不动，旧数据零迁移
+├── Chrome 调试浏览器（9222，src-gigs 采集搭车）
+└── docker compose「jzj-os」（应用层全部容器化，端口只绑 127.0.0.1）
+     ├── me-goals        8902   看板 + MCP(/mcp)
+     ├── me-todo         8899   看板 + MCP(/mcp)
+     ├── me-life         8901   看板 + MCP(/mcp)
+     ├── me-mind         8903   看板 + MCP(/mcp)
+     ├── src-feeds       9003   API + MCP(/mcp)（原有方式不变）
+     ├── src-we-mp-rss   9001
+     ├── src-gigs-server 3100   + worker（不占端口）
+     ├── src-bills       8913
+     ├── src-bills-mcp   （容器内 9005，只给 me-life 用，不暴露宿主机）
+     └── rsshub          1200
+```
+
+容器 → 宿主机数据库走 `host.docker.internal`；容器间互访走 compose 服务名。
+
+## 2. 第一步：盘点现状（动手前必做）
+
+旧部署是手动 launchd/pm2/venv，文档里标 ❓ 的项都在这里补齐。逐项记录到 ops.md §2：
+
+1. `launchctl list | grep -Ei 'compass|deputy|steward|anchor|feed|scout|credi|we-mp'` —— 旧服务在跑的有哪些、plist 路径
+2. `docker ps -a` —— 现有容器（旧 rsshub？旧 we-mp-rss / db-mp？）
+3. 旧代码目录在哪（`ls ~/Projects`，可能是 `~/Projects/jzj-os` 或旧名目录），记下各仓库路径
+4. MySQL：`mysql -uroot -p -e "show databases"` —— feed_curator / credi_insights / we_mp_rss 哪些存在，root 密码是什么
+5. Postgres：order_scout 库与账号是否存在（`\l`）
+6. 各旧服务的环境变量从哪来（plist 里？.env 文件？）—— 特别是 src-feeds 的 `DATABASE_URL`、`DEEPSEEK_API_KEY`、`WEWE_PASSWORD`，src-gigs 的 `ADMIN_PASSWORD` / `COOKIE_SECRET` / LLM 配置
+7. pm2：`pm2 list`（src-bills 可能是 pm2 跑的，端口 3000 或 8913）
+
+**盘点结果直接决定 .env 怎么填**（第 4 步），不许跳过。
+
+## 3. 前置条件
+
+- Docker 已装并在运行（`docker version`）
+- **磁盘余量 ≥ 10GB**：首次构建 9 个镜像（含 playwright/chromium 的 we-mp-rss）很占空间；
+  不够时先 `docker builder prune -f` 清构建缓存
+- Git 能拉 GitHub（旧部署既然能 `git pull` 就说明已配好；不行就配 SSH key）
+- `~/Projects/jzj-os` 目录（bootstrap 会把 10 个仓库 clone/pull 到它的上一级）
+
+> **镜像不在开发机预构建**：开发机磁盘已满，9 个镜像全部由 bootstrap.sh 在本机首次
+> 构建。基础镜像（python:3.12-slim、node:22-slim、ghcr.io/rachelos/base-full、
+> diygod/rsshub）需要能访问 Docker Hub / ghcr.io；拉不动时两条路：
+> ① Docker Desktop 设置里配代理（开发机的做法：手动代理 `http://127.0.0.1:7897`）；
+> ② 换镜像源拉再打标签，如
+> `docker pull docker.m.daocloud.io/library/python:3.12-slim-bookworm && docker tag ... python:3.12-slim-bookworm`。
+> 应用层依赖（PyPI/npm）Dockerfile 里已内置国内镜像源，不走外网。
+
+## 4. 部署步骤
+
+```bash
+cd ~/Projects/jzj-os/os-hub/deploy
+cp .env.example .env
+# 按 §2 盘点结果填写 .env：所有 CHANGE_ME 换成真实值。
+# 密码/连接串必须用旧服务正在用的，否则连不上现有库。
+./bootstrap.sh
+```
+
+bootstrap.sh 做三件事：① 10 个仓库 clone/pull（`--ff-only`，有本地改动会报错停下来）；
+② `docker compose build`；③ `docker compose up -d`。
+
+## 5. 数据衔接（零迁移原则）
+
+- **src-* 用现有 MySQL/Postgres**：连接串填 .env，容器直连，数据原地不动。
+- **me-* 的 SQLite 要手动搬一次**：旧库文件是 `<旧仓库目录>/data/*.db`，
+  拷进对应挂载点（文件名不变）：
+
+| 旧库文件 | 拷到 |
+|---|---|
+| compass.db | deploy/volumes/me-goals/compass.db |
+| deputy.db | deploy/volumes/me-todo/deputy.db |
+| steward.db | deploy/volumes/me-life/steward.db |
+| anchor.db | deploy/volumes/me-mind/anchor.db |
+
+  拷之前**先停掉旧服务**（SQLite 被两个进程同时写会锁死）。we-mp-rss 若沿用旧
+  MySQL 库，把 `WE_MP_RSS_DB` 改成 mysql 连接串；用容器 SQLite 就不用管。
+
+## 6. 切换顺序（旧服务 → compose）
+
+1. 数据衔接完成后：`launchctl bootout gui/$(id -u)/<旧 label>`（或 pm2 delete）停掉全部旧应用服务。**不要动 MySQL/Postgres/RSSHub 之外的宿主机数据库**。
+2. 旧 rsshub 容器（独立 docker run 的）先 `docker rm -f rsshub`——端口 1200 冲突。
+3. 旧 we-mp-rss / db-mp 容器若在跑：按 §5 决定去留后同样处理（9001 冲突）。
+4. `./bootstrap.sh` 起全量，`docker compose ps` 看到全部 healthy/running。
+5. 跑 §7 验证清单。
+6. 全部通过后，**最后**改龙虾的 MCP 配置（§8）。
+
+回滚：`docker compose down` → 重新起旧 launchd/plist（旧代码目录没删，随时能回）。
+
+## 7. 验证清单
+
+宿主机上逐条跑，全过才算切完：
+
+```bash
+curl -s http://127.0.0.1:8902/api/versions        # me-goals，返回 JSON 数组
+curl -s http://127.0.0.1:8899/api/state           # me-todo，返回含 projects
+curl -s http://127.0.0.1:8901/                    # me-life，200
+curl -s "http://127.0.0.1:8903/api/checkins?days=1"   # me-mind，返回 JSON 数组
+curl -s http://127.0.0.1:9003/health              # src-feeds，{"status":"ok"}
+curl -s http://127.0.0.1:9001/                    # we-mp-rss，200（可能要登录，看响应是页面即可）
+curl -s http://127.0.0.1:3100/                    # src-gigs，200
+curl -s http://127.0.0.1:8913/                    # src-bills，200
+docker compose exec me-goals curl -sf -X POST http://127.0.0.1:8902/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'
+  # me-goals 的 /mcp，响应里应有 "compass"
+```
+
+再抽查 we-mp-rss 的 RSS 是否还在更新、src-feeds 的每日导出是否正常
+（`docs/pipes.json` 有新 commit，mac-mini 配了 `PIPES_EXPORT_GIT=1`）。
+
+## 8. 龙虾（OpenClaw）配置改动
+
+MCP 从「宿主机 stdio 子进程」改成「HTTP URL」，每个条目把
+`command/args/cwd` 换成 `url`：
+
+| MCP 名 | 新配置 |
+|---|---|
+| compass (me-goals) | `http://127.0.0.1:8902/mcp` |
+| deputy (me-todo) | `http://127.0.0.1:8899/mcp` |
+| steward (me-life) | `http://127.0.0.1:8901/mcp` |
+| anchor (me-mind) | `http://127.0.0.1:8903/mcp` |
+| feed-curator (src-feeds) | 不变（本来就是 `http://127.0.0.1:9003/mcp`） |
+
+改完重启 OpenClaw，让龙虾随便调一个工具（比如 compass 的只读工具）确认连通。
+注意：URL 必须带端口（如 `127.0.0.1:8902`），裸 `127.0.0.1` 会被 421 拒掉。
+
+## 9. 日常运维
+
+- **更新代码**：改完代码推 main 后，mac-mini 上重跑 `./bootstrap.sh`（pull + build + up，只重建有变化的镜像）。
+- **日志**：`docker compose logs -f <服务名>`（服务名 = compose 里的 key）。
+- **单服务重启**：`docker compose restart <服务名>`。
+- **备份**：me-* 的库在 `deploy/volumes/<repo>/*.db`，直接拷文件（拷之前停对应容器或确保无写入）；src-* 在宿主机 MySQL/Postgres，按原习惯备份。
+- **一键停/起**：`docker compose down` / `docker compose up -d`。
+- bin/os 是**开发机**工具，mac-mini 不要用它；本手册是 mac-mini 的唯一运维入口。
+
+## 10. 已知边界
+
+- src-bills 端口：镜像内是 8913。若旧部署用 3000 且龙虾/看板习惯没改，把 compose 里
+  `127.0.0.1:8913:8913` 改成 `127.0.0.1:3000:8913` 即可，容器内不用动。
+- src-gigs worker 的采集依赖宿主机 Chrome 调试浏览器（9222 常开）；不需要商机采集时
+  worker 起着也无妨。
+- RSSHub 容器只绑 127.0.0.1。src-feeds 的 pipes 配置里如果写的是 `localhost:1200`，
+  容器内 localhost 不通，需要改成 `host.docker.internal:1200`（在 src-feeds 看板/DB 配置里改，不用改代码）。
+- OpenViking、Langfuse、agent-crew（两个 pi 助理）还没进这份 compose，等 P2/P3。

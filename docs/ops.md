@@ -92,7 +92,7 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 ## 6. mac-mini runbook（给运维窗口的 AI）
 
 1. **盘点优先**：首次接管先按 §2「mac-mini」小节盘点各服务的实际端口、运行方式、`.env` 位置，回填文档并 commit 到 os-hub（仅 os-hub 可直接推 main）。
-2. **部署流程**（手动，无 CI/CD）：`git fetch` → 确认 main 上有要部署的提交 → 各仓库按自己的方式重启（待盘点后细化）。
+2. **部署流程**（2026-12-12 起改为 docker-compose 一键化）：全部应用容器化于 `deploy/docker-compose.yml`，一键脚本 `deploy/bootstrap.sh`（拉代码 → build → up）。**完整操作手册见 [deploy-mac-mini.md](deploy-mac-mini.md)**，含首次盘点、.env 填写、数据衔接、切换顺序、验证清单、龙虾 MCP 配置改动（stdio → HTTP）。切换前旧 launchd/pm2 方式照旧跑。
 3. **src-feeds 生产机**：`.env` 必须有 `PIPES_EXPORT_GIT=1`（合并 PR #28 后加）。如果没有，每日自动导出会静默跳过（run_log kind='export' 的 error 字段会注明），docs/pipes.json 停止更新——这不是故障，是门禁。
 4. **龙虾**：配置在 `~/.openclaw/openclaw.json`。MCP 子命令与 `mcp.servers` 格式按 OpenClaw 2026.10+ 版本（参考 me-todo/docs/openclaw-setup.md）。改配置后 `openclaw mcp doctor <name> --probe` 验证。
 5. **禁止事项**：不在 mac-mini 上做开发实验；不直接改 DB 数据（除非有明确指令并先备份）；不动 me-mind 的 DB 原文。
@@ -100,7 +100,7 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 ### 6.1 改名后的 mac-mini 同步（2026-12-12 仓库已转入组织 jzj-os 并改名）
 
 1. 各仓库只改远端地址即可（本地目录名不动）：`git -C <repo> remote set-url origin git@github.com:jzj-os/<新名>.git`。旧地址（zjjiang/xxx）会自动跳转，不改也能用，但建议改掉。
-2.龙虾的 MCP 配置里如果有指向 `~/Projects/<旧名>` 的路径，**暂不改**——mac-mini 上目录没动，仍然有效。
+2.龙虾的 MCP 配置里如果有指向 `~/Projects/<旧名>` 的路径，**暂不改**——mac-mini 上目录没动，仍然有效。（等 mac-mini 切到 compose 部署后，MCP 一并从 stdio 路径换成 HTTP URL，见 deploy-mac-mini.md §8。）
 3. 以后统一整理 mac-mini 部署时再改目录名；届时需要同步：launchd plist 路径、各仓库 `.env` 里的路径、龙虾 MCP 配置的 `--directory` 路径。
 4. ⚠️ 教训（见 §8）：目录改名/移动后 `.venv` 会失效（可执行脚本的 shebang 写死绝对路径），需要 `rm -rf .venv && uv sync` 重建。
 
@@ -109,7 +109,8 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 | 变量 | 仓库 | 语义 | 开发机 | mac-mini |
 |---|---|---|---|---|
 | `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=1` ✅ 已生效（每日 02:08 自动导出） |
-| `STEWARD_CREDI_DIR` / `STEWARD_CREDI_CMD` | steward | credi-insights MCP 子进程的路径与命令 | 默认 `~/Projects/credi-insights` | ❓路径是否一致 |
+| `STEWARD_CREDI_URL` | steward | credi MCP 的 HTTP 端点（容器部署）；不配则退回 `STEWARD_CREDI_DIR`/`CMD` stdio 模式 | 不配置 | 容器内 `http://src-bills-mcp:9005/mcp`（compose 已配） |
+| `STEWARD_CREDI_DIR` / `STEWARD_CREDI_CMD` | steward | credi-insights MCP 子进程的路径与命令（stdio 模式） | 默认 `~/Projects/jzj-os/src-bills` | ❓路径是否一致 |
 | `CURATOR_BASE_URL` | deputy | feed-curator 地址，默认 `127.0.0.1:9003` | 默认 | ❓ |
 
 各仓库其余 env（DB URL、API key）见各自 `.env.example`，不入本表。
@@ -122,5 +123,7 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 | 2026-12-05 | deputy `git push` 报 443 连不上 | 远端是 HTTPS，本机直连 GitHub 443 不通 | 远端改 SSH（`git remote set-url`） | 本机 git 一律 SSH；steward 待切换 |
 | 2026-12-05 | we-mp-rss push 被拒 | fork main 跟着上游同步了 54 个提交，本地落后 | fetch 后把本地修改变基到 origin/main 再推 | fork 型仓库先 fetch 看远端，别急着推 |
 | 2026-12-12 | 仓库搬进 ~/Projects/jzj-os/ 后 src-feeds 起不来，报 apscheduler 找不到 | `.venv` 不认搬过家的路径：`bin/uvicorn` 等可执行脚本的 shebang 写死旧绝对路径 | `rm -rf .venv && uv sync` 重建（me-life 同样处理） | 目录移动/改名后必须重建 Python venv |
+| 2026-12-12 | docker pull 基础镜像无限挂起（Docker Hub 直连不通），daocloud 镜像源直连可达但 daemon 内不走 | Docker daemon 不走 shell 代理，本机 443 到 registry-1.docker.io 黑洞 | Docker Desktop 设置手动代理 `http://127.0.0.1:7897`（settings-store.json，与 uv sync 同一套 Clash），重启生效 | daemon 级流量要配 daemon 级代理；Ubuntu 镜像内 PyPI/npm 已内置清华/腾讯源不受影响 |
+| 2026-12-12 | docker build 全部报 ENOSPC / overlay2 write error，daemon 假死 | 磁盘 228G 用 199G，Docker 构建层把剩余空间吃完 | `docker builder prune -f` + `docker image prune -f` 腾出 ~3GB；剩余大镜像改到 mac-mini 首建 | 磁盘 <5GB 时别跑 docker build；本机验证完的镜像及时 `docker rmi` |
 | 2026-12-12 | src-feeds 重建 venv 时 uv sync 反复超时（watchfiles/sqlalchemy/uvloop 下载失败） | uv.lock 钉死官方 PyPI 地址，换清华镜像无效，直连官方源过慢 | `HTTPS_PROXY=http://127.0.0.1:7897 uv sync` 走 Clash 代理 | 国内网络下 uv sync 用代理，不动 uv.lock |
 | 2026-12-12 | launchd 的 feed-curator 在旧路径已消失的情况下仍在运行 | Mac 重启时 RunAtLoad 拉起，进程引用的是启动时还存在的旧路径 | 修 plist 路径 → bootout → bootstrap | launchd 引用的路径要跟目录改名同步修 |

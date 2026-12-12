@@ -1,0 +1,245 @@
+name: jzj-os
+
+# Personal OS 一键部署（mac-mini 线上）。
+#
+# 拓扑原则：
+# - 龙虾（OpenClaw）不在容器里：留在宿主机，经 127.0.0.1:<端口> 访问各服务。
+# - 数据库层不动：MySQL/Postgres 留在宿主机（brew），容器经 host.docker.internal 连接，
+#   旧数据零迁移。
+# - me-* 的 SQLite 用 bind mount 落在 deploy/volumes/，方便备份与人工查看。
+# - 所有端口只绑 127.0.0.1（me-todo 红线：无鉴权不得出回环）。
+# - 容器间互访走 compose 网络的服务名（me-todo→src-feeds、me-life→src-bills-mcp、
+#   src-feeds→src-we-mp-rss）。
+#
+# 环境变量见 deploy/.env.example；一键脚本见 deploy/bootstrap.sh；
+# 操作手册见 docs/deploy-mac-mini.md。
+
+services:
+  # ---------- 个人数据层（me-） ----------
+
+  me-goals:
+    build: ../me-goals
+    container_name: jzj-me-goals
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8902:8902"
+    environment:
+      COMPASS_DB: /data/compass.db
+    volumes:
+      - ./volumes/me-goals:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8902/api/versions"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  me-todo:
+    build: ../me-todo
+    container_name: jzj-me-todo
+    restart: unless-stopped
+    depends_on:
+      - src-feeds
+    ports:
+      - "127.0.0.1:8899:8899"
+    environment:
+      # 库路径在代码里硬编码为 <仓库根>/data/deputy.db，挂到 /app/data 即命中
+      CURATOR_BASE_URL: http://src-feeds:9003
+    volumes:
+      - ./volumes/me-todo:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8899/api/state"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  me-life:
+    build: ../me-life
+    container_name: jzj-me-life
+    restart: unless-stopped
+    depends_on:
+      - src-bills-mcp
+    ports:
+      - "127.0.0.1:8901:8901"
+    environment:
+      STEWARD_DB: /data/steward.db
+      STEWARD_CREDI_URL: http://src-bills-mcp:9005/mcp
+    volumes:
+      - ./volumes/me-life:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8901/"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  me-mind:
+    build: ../me-mind
+    container_name: jzj-me-mind
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8903:8903"
+    environment:
+      ANCHOR_DB: /data/anchor.db
+    volumes:
+      - ./volumes/me-mind:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8903/api/checkins?days=1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ---------- 外部数据层（src-） ----------
+
+  src-feeds:
+    build: ../src-feeds
+    container_name: jzj-src-feeds
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9003:9003"
+    environment:
+      DATABASE_URL: ${SRC_FEEDS_DATABASE_URL:?请在 .env 里配置 SRC_FEEDS_DATABASE_URL}
+      PIPES_EXPORT_GIT: ${PIPES_EXPORT_GIT:-1}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      WEWE_BASE_URL: ${WEWE_BASE_URL:-http://src-we-mp-rss:9001}
+      WEWE_USERNAME: ${WEWE_USERNAME:-admin}
+      WEWE_PASSWORD: ${WEWE_PASSWORD:-}
+      OUTBOUND_PROXY: ${OUTBOUND_PROXY:-}
+      CLASH_PROXY_PORT: ${CLASH_PROXY_PORT:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./volumes/src-feeds:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9003/health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  src-we-mp-rss:
+    build: ../src-we-mp-rss
+    container_name: jzj-src-we-mp-rss
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9001:9001"
+    environment:
+      PORT: 9001
+      TZ: Asia/Shanghai
+      DB: ${WE_MP_RSS_DB:-sqlite:////app/data/we_mp_rss.db}
+      USERNAME: ${WE_MP_RSS_USERNAME:-admin}
+      PASSWORD: ${WE_MP_RSS_PASSWORD:-admin@123}
+      REDIS_URL: ${WE_MP_RSS_REDIS_URL:-}
+    volumes:
+      - ./volumes/src-we-mp-rss:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:9001/ || true"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  src-gigs-migrate:
+    build: ../src-gigs
+    container_name: jzj-src-gigs-migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: ${SRC_GIGS_DATABASE_URL:?请在 .env 里配置 SRC_GIGS_DATABASE_URL}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["pnpm", "--filter", "@os/core", "exec", "prisma", "migrate", "deploy"]
+
+  src-gigs-server:
+    build: ../src-gigs
+    container_name: jzj-src-gigs-server
+    restart: unless-stopped
+    depends_on:
+      src-gigs-migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3100:3100"
+    environment:
+      DATABASE_URL: ${SRC_GIGS_DATABASE_URL:?请在 .env 里配置 SRC_GIGS_DATABASE_URL}
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 3100
+      ADMIN_PASSWORD: ${SRC_GIGS_ADMIN_PASSWORD:?请在 .env 里配置 SRC_GIGS_ADMIN_PASSWORD}
+      COOKIE_SECRET: ${SRC_GIGS_COOKIE_SECRET:?请在 .env 里配置 SRC_GIGS_COOKIE_SECRET}
+      BROWSER_PROFILE_DIR: /app/data/browser-profiles
+      LLM_FAKE: ${SRC_GIGS_LLM_FAKE:-false}
+      LLM_BASE_URL: ${SRC_GIGS_LLM_BASE_URL:-}
+      LLM_MODEL_ID: ${SRC_GIGS_LLM_MODEL_ID:-}
+      LLM_API_KEY: ${SRC_GIGS_LLM_API_KEY:-}
+      LLM_DAILY_BUDGET_USD: ${SRC_GIGS_LLM_DAILY_BUDGET_USD:-5}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./volumes/src-gigs:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:3100/"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  src-gigs-worker:
+    build: ../src-gigs
+    container_name: jzj-src-gigs-worker
+    restart: unless-stopped
+    depends_on:
+      src-gigs-migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${SRC_GIGS_DATABASE_URL:?请在 .env 里配置 SRC_GIGS_DATABASE_URL}
+      BROWSER_PROFILE_DIR: /app/data/browser-profiles
+      LLM_FAKE: ${SRC_GIGS_LLM_FAKE:-false}
+      LLM_BASE_URL: ${SRC_GIGS_LLM_BASE_URL:-}
+      LLM_MODEL_ID: ${SRC_GIGS_LLM_MODEL_ID:-}
+      LLM_API_KEY: ${SRC_GIGS_LLM_API_KEY:-}
+      LLM_DAILY_BUDGET_USD: ${SRC_GIGS_LLM_DAILY_BUDGET_USD:-5}
+      SRC_GIGS_CDP_URL: ${SRC_GIGS_CDP_URL:-http://host.docker.internal:9222}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./volumes/src-gigs:/app/data
+
+  src-bills:
+    build:
+      context: ../src-bills
+      dockerfile: Dockerfile
+    container_name: jzj-src-bills
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8913:8913"
+    environment:
+      DATABASE_URL: ${SRC_BILLS_DATABASE_URL:?请在 .env 里配置 SRC_BILLS_DATABASE_URL}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8913/"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  src-bills-mcp:
+    build:
+      context: ../src-bills
+      dockerfile: Dockerfile.mcp
+    container_name: jzj-src-bills-mcp
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${SRC_BILLS_DATABASE_URL:?请在 .env 里配置 SRC_BILLS_DATABASE_URL}
+      MCP_HTTP_PORT: 9005
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "9005"
+
+  rsshub:
+    image: diygod/rsshub:latest
+    container_name: jzj-rsshub
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1200:1200"

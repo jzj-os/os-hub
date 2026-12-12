@@ -184,7 +184,8 @@ me-goals 现在只存 OKR、打快照、走门禁，KR 进度要我自己想起�
 运维工具与规范：
 
 - **`repos.yaml`**：服务与基础设施的唯一清单（分层、归属、端口、启动方式）
-- **`bin/os`**：`status`（各仓库 git 状态）/ `doctor`（环境体检）/ `list` / `up / down`（按需起停）
+- **`bin/os`**：`status`（各仓库 git 状态）/ `doctor`（环境体检）/ `list` / `up / down`（按需起停）——开发机口径
+- **`deploy/`**：mac-mini 线上一键部署（`docker-compose.yml` 全应用容器化 + `.env.example` + `bootstrap.sh`；龙虾与数据库留宿主机），手册见 **`docs/deploy-mac-mini.md`**
 - **`infra/docker-compose.yml`**：RSSHub 等开发机基础设施
 - **`docs/ops.md`**：端口总表、Git 规矩、环境变量登记、故障档案——任何服务操作先查它
 - **`docs/roadmap.md`**：路线图与待定问题
