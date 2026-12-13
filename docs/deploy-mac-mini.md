@@ -6,7 +6,7 @@
 >
 > **✅ 2026-12-13 切换已完成（本机实测）。** 与原方案的三处差异，以实际为准：
 > 1. **数据库层也在容器里但数据落宿主机目录**：本机原库就是容器（非 brew），统一为
->    `db-mp`（mysql:8.4，数据 `~/data/mysql/`，四库合一）+ `jzj-postgres`（postgres:17-alpine，
+>    `jzj-mysql`（mysql:8.4，数据 `~/data/mysql/`，四库合一）+ `jzj-postgres`（postgres:17-alpine，
 >    数据 `~/data/postgres/`，见 override）。"数据库不动"的含义=数据文件原地保留。
 > 2. **src-feeds 连 feed_curator_v2**：v2 才是真实生产库；同名 feed_curator 是 2026-09
 >    停更的 legacy 库。v2 的 pipe.config 地址是容器视角（src-we-mp-rss:9001 / rsshub:1200）。
