@@ -3,6 +3,16 @@
 > 读者：mac-mini 运维窗口的 AI。这份手册自包含，按顺序执行即可。
 > 配套文件：`deploy/docker-compose.yml`、`deploy/.env.example`、`deploy/bootstrap.sh`。
 > 2026-12-12 定稿：全部应用进 compose，**龙虾（OpenClaw）与数据库留在宿主机**。
+>
+> **✅ 2026-12-13 切换已完成（本机实测）。** 与原方案的三处差异，以实际为准：
+> 1. **数据库层也在容器里但数据落宿主机目录**：本机原库就是容器（非 brew），统一为
+>    `db-mp`（mysql:8.4，数据 `~/data/mysql/`，四库合一）+ `jzj-postgres`（postgres:17-alpine，
+>    数据 `~/data/postgres/`，见 override）。"数据库不动"的含义=数据文件原地保留。
+> 2. **src-feeds 连 feed_curator_v2**：v2 才是真实生产库；同名 feed_curator 是 2026-09
+>    停更的 legacy 库。v2 的 pipe.config 地址是容器视角（src-we-mp-rss:9001 / rsshub:1200）。
+> 3. 本机多一个 `deploy/docker-compose.override.yml`（不进 git）：postgres 容器、
+>    src-bills-mcp 暴露 9005。主 compose 本身已按实测修正（build 路径、HOSTNAME、
+>    健康检查、worker env、mcp HTTP 入口）。备份：`~/data/backup-20261212/`。
 
 ## 1. 部署形态
 
@@ -107,7 +117,7 @@ curl -s http://127.0.0.1:8901/                    # me-life，200
 curl -s "http://127.0.0.1:8903/api/checkins?days=1"   # me-mind，返回 JSON 数组
 curl -s http://127.0.0.1:9003/health              # src-feeds，{"status":"ok"}
 curl -s http://127.0.0.1:9001/                    # we-mp-rss，200（可能要登录，看响应是页面即可）
-curl -s http://127.0.0.1:3100/                    # src-gigs，200
+curl -s http://127.0.0.1:3100/api/v1/health       # src-gigs，{"success":true,...,"db":"ok"}（根路径无路由）
 curl -s http://127.0.0.1:8913/                    # src-bills，200
 docker compose exec me-goals curl -sf -X POST http://127.0.0.1:8902/mcp \
   -H 'Content-Type: application/json' \

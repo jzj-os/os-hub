@@ -18,7 +18,7 @@ services:
   # ---------- 个人数据层（me-） ----------
 
   me-goals:
-    build: ../me-goals
+    build: ../../me-goals
     container_name: jzj-me-goals
     restart: unless-stopped
     ports:
@@ -35,7 +35,7 @@ services:
       start_period: 10s
 
   me-todo:
-    build: ../me-todo
+    build: ../../me-todo
     container_name: jzj-me-todo
     restart: unless-stopped
     depends_on:
@@ -55,7 +55,7 @@ services:
       start_period: 10s
 
   me-life:
-    build: ../me-life
+    build: ../../me-life
     container_name: jzj-me-life
     restart: unless-stopped
     depends_on:
@@ -75,7 +75,7 @@ services:
       start_period: 10s
 
   me-mind:
-    build: ../me-mind
+    build: ../../me-mind
     container_name: jzj-me-mind
     restart: unless-stopped
     ports:
@@ -94,7 +94,7 @@ services:
   # ---------- 外部数据层（src-） ----------
 
   src-feeds:
-    build: ../src-feeds
+    build: ../../src-feeds
     container_name: jzj-src-feeds
     restart: unless-stopped
     ports:
@@ -120,7 +120,7 @@ services:
       start_period: 15s
 
   src-we-mp-rss:
-    build: ../src-we-mp-rss
+    build: ../../src-we-mp-rss
     container_name: jzj-src-we-mp-rss
     restart: unless-stopped
     ports:
@@ -142,7 +142,7 @@ services:
       start_period: 60s
 
   src-gigs-migrate:
-    build: ../src-gigs
+    build: ../../src-gigs
     container_name: jzj-src-gigs-migrate
     restart: "no"
     environment:
@@ -152,7 +152,7 @@ services:
     command: ["pnpm", "--filter", "@os/core", "exec", "prisma", "migrate", "deploy"]
 
   src-gigs-server:
-    build: ../src-gigs
+    build: ../../src-gigs
     container_name: jzj-src-gigs-server
     restart: unless-stopped
     depends_on:
@@ -177,14 +177,15 @@ services:
     volumes:
       - ./volumes/src-gigs:/app/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:3100/"]
+      # 根路径无路由，必须打 /api/v1/health（2026-12-13 mac-mini 实测）
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:3100/api/v1/health"]
       interval: 60s
       timeout: 5s
       retries: 3
       start_period: 20s
 
   src-gigs-worker:
-    build: ../src-gigs
+    build: ../../src-gigs
     container_name: jzj-src-gigs-worker
     restart: unless-stopped
     depends_on:
@@ -199,6 +200,9 @@ services:
       LLM_API_KEY: ${SRC_GIGS_LLM_API_KEY:-}
       LLM_DAILY_BUDGET_USD: ${SRC_GIGS_LLM_DAILY_BUDGET_USD:-5}
       SRC_GIGS_CDP_URL: ${SRC_GIGS_CDP_URL:-http://host.docker.internal:9222}
+      # worker 与 server 共用入口，启动校验同样需要这两个变量（2026-12-13 mac-mini 实测）
+      ADMIN_PASSWORD: ${SRC_GIGS_ADMIN_PASSWORD:?请在 .env 里配置 SRC_GIGS_ADMIN_PASSWORD}
+      COOKIE_SECRET: ${SRC_GIGS_COOKIE_SECRET:?请在 .env 里配置 SRC_GIGS_COOKIE_SECRET}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -206,7 +210,7 @@ services:
 
   src-bills:
     build:
-      context: ../src-bills
+      context: ../../src-bills
       dockerfile: Dockerfile
     container_name: jzj-src-bills
     restart: unless-stopped
@@ -214,10 +218,13 @@ services:
       - "127.0.0.1:8913:8913"
     environment:
       DATABASE_URL: ${SRC_BILLS_DATABASE_URL:?请在 .env 里配置 SRC_BILLS_DATABASE_URL}
+      # Next standalone 会绑容器 hostname 解析出的 IP，必须显式 0.0.0.0（2026-12-13 mac-mini 实测）
+      HOSTNAME: 0.0.0.0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:8913/"]
+      # 镜像(node:22-slim)无 curl，用 node fetch（2026-12-13 mac-mini 实测）
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8913/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 60s
       timeout: 5s
       retries: 3
@@ -225,10 +232,12 @@ services:
 
   src-bills-mcp:
     build:
-      context: ../src-bills
+      context: ../../src-bills
       dockerfile: Dockerfile.mcp
     container_name: jzj-src-bills-mcp
     restart: unless-stopped
+    # 镜像默认 CMD 是 stdio（mcp-server.ts），容器部署必须走 HTTP 入口（2026-12-13 mac-mini 实测）
+    command: ["npx", "tsx", "mcp-server-http.ts"]
     environment:
       DATABASE_URL: ${SRC_BILLS_DATABASE_URL:?请在 .env 里配置 SRC_BILLS_DATABASE_URL}
       MCP_HTTP_PORT: 9005
@@ -236,6 +245,8 @@ services:
       - "host.docker.internal:host-gateway"
     expose:
       - "9005"
+    ports:
+      - "127.0.0.1:9005:9005" # 龙虾 MCP 直连用
 
   rsshub:
     image: diygod/rsshub:latest
