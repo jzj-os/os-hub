@@ -35,7 +35,7 @@
 
 | 服务 | 端口 | 运行方式 | 状态与备注 |
 |---|---|---|---|
-| 统一 MySQL `db-mp` 容器 | 3306（另 13306 兼容口） | mysql:8.4 容器，数据 bind mount `~/data/mysql/` | feed_curator（legacy 留档）/ **feed_curator_v2（真实库）** / we_mp_rss / credi_insights 四库合一 |
+| 统一 MySQL `jzj-mysql` 容器 | 3306（另 13306 兼容口） | mysql:8.4 容器，数据 bind mount `~/data/mysql/` | feed_curator（legacy 留档）/ **feed_curator_v2（真实库）** / we_mp_rss / credi_insights 四库合一 |
 | Postgres `jzj-postgres` 容器 | 5432 | postgres:17-alpine（override），数据 bind mount `~/data/postgres/` | order_scout 库，仅 src-gigs 用 |
 | 龙虾 OpenClaw 网关 | 18789 | launchd `ai.openclaw.gateway`，宿主机原生 | MCP 已全 HTTP（见 §6） |
 | 全部应用服务 | 见 deploy/docker-compose.yml | `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml` | me-goals 8902 / me-todo 8899 / me-life 8901 / me-mind 8903 / src-feeds 9003 / src-we-mp-rss 9001 / src-gigs 3100 / src-bills 8913 / src-bills-mcp 9005 / rsshub 1200 |
