@@ -19,6 +19,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 - `docs/ops.md`：**运维规范**——端口服务总表、Git 规矩（me-todo / src-feeds 禁止直接 push main）、环境变量登记、故障档案。任何服务操作 / 排障先查这里
 - `docs/deploy-mac-mini.md` + `deploy/`（compose、.env.example、bootstrap.sh）：mac-mini 线上一键部署，运维窗口 AI 以它为准
 - `docs/roadmap.md`：路线图与待定问题
+- `docs/backlog.md`：需求池——已确认方向、尚未立项的需求；有新想法先记这里
 
 ## 在这个仓库工作的规矩
 
