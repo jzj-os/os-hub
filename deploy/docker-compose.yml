@@ -110,6 +110,8 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_DISABLE_THINKING: ${LLM_DISABLE_THINKING:-}
       LLM_MAX_WORKERS: ${LLM_MAX_WORKERS:-}
+      # 索引预览字数:生产 5 万+ 语料全量 4000 字分词会 OOM,降到 1500
+      SEARCH_PREVIEW_CHARS: ${SEARCH_PREVIEW_CHARS:-}
       WEWE_BASE_URL: ${WEWE_BASE_URL:-http://src-we-mp-rss:9001}
       WEWE_USERNAME: ${WEWE_USERNAME:-admin}
       WEWE_PASSWORD: ${WEWE_PASSWORD:-}
