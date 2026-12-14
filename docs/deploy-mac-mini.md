@@ -153,3 +153,82 @@ MCP 从「宿主机 stdio 子进程」改成「HTTP URL」，每个条目把
 - RSSHub 容器只绑 127.0.0.1。src-feeds 的 pipes 配置里如果写的是 `localhost:1200`，
   容器内 localhost 不通，需要改成 `host.docker.internal:1200`（在 src-feeds 看板/DB 配置里改，不用改代码）。
 - OpenViking、Langfuse、agent-crew（两个 pi 助理）还没进这份 compose，等 P2/P3。
+
+## 11. 军情处 agent 上 mini（agent-crew，2026-12-14 起）
+
+> 军情处 = 事业助理的第一个模块（研报/荐文双 loop），pi 装配，**宿主机原生跑，不进容器**
+> （容器跑服务、宿主机跑 agent——agent 只连 HTTP MCP，无状态无卷，容器化无收益）。
+> 设计真源：agent-crew `agents/career/docs/intel-loop.md`。
+
+### 11.1 前置
+
+1. §4 compose 已部署且验证通过：deputy `127.0.0.1:8899`、src-feeds `127.0.0.1:9003` 都健康
+2. src-feeds 容器的 `DEEPSEEK_API_KEY` 已配置（§2 盘点项）——**判定管线没跑过的话，
+   军情处只有关键词召回，没有领域/星级过滤**（进容器跑
+   `POST http://127.0.0.1:9003/api/analyze/run` 触发全量判定，1.5 万篇约 2–4 小时）
+3. mini 上 git 走 SSH（§3 规矩一致）
+
+### 11.2 部署步骤
+
+```bash
+# ① 克隆 agent-crew（private，SSH）
+cd ~/Projects && git clone git@github.com:jzj-os/agent-crew.git && cd agent-crew
+
+# ② 装 pi 并登录凭据（开发机用 deepseek；provider 可换，run.sh 里 MODEL_ARGS 同步改）
+brew install pi          # 或 npm -g，以 pi 官方为准
+pi auth login deepseek   # 需要有效的 DEEPSEEK key
+
+# ③ 配 pi 项目信任（非交互模式连项目级 MCP 必需）
+#    ~/.pi/agent/trust.json 加一行（路径按实际 clone 位置）：
+#   { "<clone路径>/agent-crew": true }
+
+# ④ 改项目 MCP 接线：deputy 容器是 HTTP，不是开发机的 stdio
+#    编辑 agent-crew/.pi/mcp.json：
+#   {
+#     "mcpServers": {
+#       "deputy":  { "url": "http://127.0.0.1:8899/mcp" },
+#       "curator": { "url": "http://127.0.0.1:9003/mcp/" }
+#     }
+#   }
+#    （curator 末尾斜杠必须带；deputy 若 307 重定向也补斜杠）
+
+# ⑤ 验证连通（应显示 deputy/curator 各自工具列表且 connected）
+pi mcp list
+```
+
+### 11.3 验证清单
+
+```bash
+cd <clone路径>/agent-crew
+
+# 快速冒烟：研报问答（判定没跑完前走「关键词召回+如实降级」形态，属正常）
+./agents/career/run.sh -p --no-session "具身智能最近有什么进展？"
+# 期望：结论先行 + [doc:<id>] 引用 + confidence 如实；绝不编造
+
+# 心跳（当日已答过会转「无到期问题」沉默，属正确行为）
+./agents/career/run.sh -p --no-session "军情处：跑今日心跳"
+
+# 全套 E2E（约 15–20 分钟，E1–E7 应全绿）
+bash e2e/run-intel.sh
+```
+
+### 11.4 预设问题在 mini 重建
+
+种子题不跨机迁移（配置口径 mini 为准）：在 deputy 看板（`127.0.0.1:8899`）逐道添加，
+cadence 配 daily。字段含义见 agent-crew `agents/career/docs/intel-loop.md` §3
+（title / prompt / cadence / filter：domain、kinds、days、max_docs）。
+
+### 11.5 心跳接管（两阶段）
+
+- **过渡**（现在就能用）：mini 上用 launchd plist 定时调
+  `./agents/career/run.sh -p --no-session "军情处：跑今日心跳"`，每 30 分钟一次
+  （没到期题零成本跳过； deputy/curator 任一不可用时报失败不重试）
+- **正式**（待做）：包成 `ask(task, context)` MCP 挂到龙虾下，cron 由龙虾管
+  （agent-crew intel-loop.md §8「暂不做」项，两 loop 稳定后做）
+
+### 11.6 边界
+
+- `agents/career/data/archive.db`（荐文/对话档）是本地文件，不迁移，从零开始
+- 军情处禁用的工具清单在 run.sh 的 EXCLUDE（approve/reject + curator 写工具），
+  改 run.sh 前先读 agent-crew CLAUDE.md
+- agent-crew 的改动走分支 + PR（组织规矩），PR 由用户合
