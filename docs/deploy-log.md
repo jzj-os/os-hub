@@ -1,0 +1,73 @@
+# 部署台账（mac-mini 线上）
+
+> 用途：mac-mini 运维窗口的 Claude Code **先读这个文件再干活**——顶部快照告诉你
+> 线上现在是什么版本、最近变了什么；历史条目告诉你怎么走到这一步的。
+> 手册本体：`docs/deploy-mac-mini.md`；运行手册：`docs/ops.md`。
+
+## 当前线上快照
+
+> **每次部署完成后更新本节 + 追加一条历史**（规矩见下）。
+
+| 项 | 值 |
+|---|---|
+| 最后部署时间戳 | **待部署**（agent 层尚未上 mini） |
+| 部署版本 | 服务层 `20261213` · agent 层待部署 |
+| os-hub | `8b75271` |
+| agent-crew | `4a76a0f`（军情处 v1 + 作战处 v1，待 clone 到 mini） |
+| me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
+| src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考） |
+| 健康状态 | 服务层全绿（20261213 实测回填）；agent 层未验证 |
+
+## 记账规矩（所有 AI 操作者必读）
+
+1. **每次部署动作完成后，当场记一行**——由执行部署的 Claude Code 追加，不要攒批。
+2. 一行 = 下方历史模板：**时间戳用紧凑格式 `YYYYMMDDHHMM`**（如 `202612141808`，
+   `date +%Y%m%d%H%M` 生成）+ 各仓库版本（`git -C <repo> log -1 --format=%h`）+
+   部署了什么 + 新功能/变更（给下次交接的人看）+ 验证结果 + 遗留问题。
+3. 版本口径：**以 mini 本地 clone 的 main HEAD commit 为准**（部署=git pull 后的 HEAD），
+   不是 GitHub 上的。
+4. 流程照旧：os-hub 分支 + PR，用户合并。紧急部署可以先改 mini 本地、
+   事后回填 PR（台账条目里注明「先斩后奏」）。
+5. mini 上的 Claude Code 排障时：先对比「当前线上快照」与 `git log` 实际 HEAD，
+   **不一致 = 有人没记账**，先补账再干活。
+
+## 历史条目（新在上）
+
+<!-- 模板：
+## 202612141808 · <一句话主题>
+- 版本：os-hub <sha> / agent-crew <sha> / 其他仓库 <sha>
+- 干了什么：
+- 新功能/变更（下次交接的人需要知道的）：
+- 验证：
+- 遗留：
+-->
+
+## 202612141808 · glm-5.3-flash 统一模型配置（部署手册更新，未上 mini）
+- 版本：os-hub `8b75271` / agent-crew `4a76a0f`
+- 干了什么：agent 层模型统一智谱 glm-5.3-flash。实锤 pi 不认 `ANTHROPIC_BASE_URL`
+  （直打官方 API 报 403），解法 = `~/.pi/agent/models.json` 注册 zhipu provider。
+- 新功能/变更：agent-crew 新增**作战处**（点兵/复盘两 loop）+ 晨报拼接（军情早报+点兵
+  一次 ask() 返回）；run.sh/run-ops.sh 默认 `--provider zhipu --model glm-5.3-flash`。
+- 验证：开发机 e2e O1–O7 全绿（15 断言，glm 默认配置）；军情处 E1–E7 此前已绿。
+- 遗留：**mini 尚未部署 agent 层**——按 deploy-mac-mini.md §11.2 执行（注意 ② models.json
+  与 ANTHROPIC_AUTH_TOKEN）；mini 上配好后把本条遗留改为已完成并记新条目。
+
+## 202612130900 · 服务层 compose 一键化上线（首次部署，时间回填为约值）
+- 版本：os-hub `docs/intel-agent-mini` 合并前主线 / 服务层首次全量
+- 干了什么：全部应用进 docker-compose（jzj-mysql 8.4 四库合一 + jzj-postgres 17、
+  deputy/src-feeds/src-bills-mcp 容器化，数据落宿主机 `~/data/`）；
+  龙虾（OpenClaw）与数据库原样留宿主机。
+- 新功能/变更：`~/data/mysql`、`~/data/postgres`、override（postgres 容器、9005 暴露）；
+  feed_curator_v2 为真实生产库（同名无 v2 是 2026-09 停更 legacy）。
+- 验证：本机实测回填，服务层全绿（deploy-mac-mini.md 头部三处差异以此为准）。
+- 遗留：无。
+
+## 202612141000 · feed-curator 判定管线事故与修复（服务层热修，时间回填为约值）
+- 版本：src-feeds #29 + os-hub compose 同步
+- 干了什么：判定管线 401 全挂（旧 DeepSeek key 失效 + LLMClient 硬编码）→
+  LLM 供应商环境变量化（`LLM_API_KEY/LLM_BASE_URL/LLM_MODEL/LLM_DISABLE_THINKING`），
+  切智谱 glm-5.3-flash + 禁思考（推理型模型防 JSON 截断烧光预算）。
+- 新功能/变更：判定管线可换供应商；mini 容器已配（ops.md §7）。
+- 验证：容器内实测判定返回结构正确；**全量判定（1.5 万篇）未跑**，等 key 生效配置后
+  `POST :9003/api/analyze/run`。
+- 遗留：判定数据全缺 → 军情处只有关键词召回（含星级/领域过滤功能未生效）。
