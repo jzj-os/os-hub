@@ -184,9 +184,25 @@ MCP 从「宿主机 stdio 子进程」改成「HTTP URL」，每个条目把
 # ① 克隆 agent-crew（private，SSH）
 cd ~/Projects && git clone git@github.com:jzj-os/agent-crew.git && cd agent-crew
 
-# ② 装 pi 并登录凭据（开发机用 deepseek；provider 可换，run.sh 里 MODEL_ARGS 同步改）
+# ② 装 pi；模型统一 glm-5.3-flash（智谱 anthropic 兼容端点）
 brew install pi          # 或 npm -g，以 pi 官方为准
-pi auth login deepseek   # 需要有效的 DEEPSEEK key
+#    关键：pi 不认 ANTHROPIC_BASE_URL 环境变量（2026-12-14 实测，会直打官方 API 报
+#    403 Request not allowed）。必须用 ~/.pi/agent/models.json 注册 zhipu provider：
+#   {
+#     "providers": {
+#       "zhipu": {
+#         "name": "智谱 GLM（anthropic 兼容端点）",
+#         "baseUrl": "https://open.bigmodel.cn/api/anthropic",
+#         "api": "anthropic-messages",
+#         "apiKey": "$ANTHROPIC_AUTH_TOKEN",
+#         "models": [{ "id": "glm-5.3-flash", "name": "GLM-5.3 Flash",
+#                      "reasoning": true, "contextWindow": 200000,
+#                      "maxTokens": 65536, "input": ["text"] }]
+#       }
+#     }
+#   }
+#    并保证 launchd/openclaw 运行环境里有 ANTHROPIC_AUTH_TOKEN（智谱 key，
+#    开发机上它已在 shell 环境里；mini 上用 launchctl setenv 或 launchd plist 配）
 
 # ③ 配 pi 项目信任（非交互模式连项目级 MCP 必需）
 #    ~/.pi/agent/trust.json 加一行（路径按实际 clone 位置）：
@@ -204,6 +220,9 @@ pi auth login deepseek   # 需要有效的 DEEPSEEK key
 
 # ⑤ 验证连通（应显示 deputy/curator 各自工具列表且 connected）
 pi mcp list
+
+# ⑥ 模型连通冒烟（应回复「模型连通」四字）
+bash agents/career/run-ops.sh -p --no-session "只回复四个字：模型连通"
 ```
 
 ### 11.3 验证清单
