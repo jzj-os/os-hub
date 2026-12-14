@@ -225,6 +225,12 @@ pi mcp list
 bash agents/career/run-ops.sh -p --no-session "只回复四个字：模型连通"
 ```
 
+### 11.2.1 部署完成后：记台账（必做）
+
+更新 `docs/deploy-log.md`：改顶部「当前线上快照」+ 按文件内模板追加一条历史
+（时间戳 + mini 本地各仓库 HEAD commit + 干了什么 + 新功能 + 验证 + 遗留）。
+这是下次运维窗口的交接界面——不记账，下一个 Claude Code 就不知道线上是什么。
+
 ### 11.3 验证清单
 
 ```bash
