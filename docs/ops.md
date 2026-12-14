@@ -31,9 +31,16 @@
 | src-gigs web | 3100 | node（apps/server） | 按需 |
 | src-bills | 3000 | pm2（ecosystem.config.js）❓ | 按需 |
 
-### mac-mini ❓（待运维 AI 首次盘点后回填）
+### mac-mini ✅（2026-12-13 已完成 docker-compose 一键化并实测回填）
 
-上面每一项在 mac-mini 的实际端口、运行方式（launchd / pm2 / docker / 手动）、`.env` 位置，都需要在 mac-mini 上核实后填进来。已知差异：src-feeds 文档里 RSSHub 写的是 `:9002`。
+| 服务 | 端口 | 运行方式 | 状态与备注 |
+|---|---|---|---|
+| 统一 MySQL `jzj-mysql` 容器 | 3306（另 13306 兼容口） | mysql:8.4 容器，数据 bind mount `~/data/mysql/` | feed_curator（legacy 留档）/ **feed_curator_v2（真实库）** / we_mp_rss / credi_insights 四库合一 |
+| Postgres `jzj-postgres` 容器 | 5432 | postgres:17-alpine（override），数据 bind mount `~/data/postgres/` | order_scout 库，仅 src-gigs 用 |
+| 龙虾 OpenClaw 网关 | 18789 | launchd `ai.openclaw.gateway`，宿主机原生 | MCP 已全 HTTP（见 §6） |
+| 全部应用服务 | 见 deploy/docker-compose.yml | `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml` | me-goals 8902 / me-todo 8899 / me-life 8901 / me-mind 8903 / src-feeds 9003 / src-we-mp-rss 9001 / src-gigs 3100 / src-bills 8913 / src-bills-mcp 9005 / rsshub 1200 |
+
+本机 override（`deploy/docker-compose.override.yml`，不进 git）承担：postgres 容器 + 数据目录、src-bills-mcp 的 9005 暴露。其余历史差异（v2 库、旧 launchd/pm2/手动部署、旧目录）已全部清理。
 
 ## 3. 通用守则（所有 AI 操作者必读）
 
@@ -111,10 +118,12 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 
 | 变量 | 仓库 | 语义 | 开发机 | mac-mini |
 |---|---|---|---|---|
-| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=1` ✅ 已生效（每日 02:08 自动导出） |
+| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=0`（2026-12-14 容器化后容器内无 git，推送导出关闭；每日自动导出随之停用） |
 | `STEWARD_CREDI_URL` | steward | credi MCP 的 HTTP 端点（容器部署）；不配则退回 `STEWARD_CREDI_DIR`/`CMD` stdio 模式 | 不配置 | 容器内 `http://src-bills-mcp:9005/mcp`（compose 已配） |
 | `STEWARD_CREDI_DIR` / `STEWARD_CREDI_CMD` | steward | credi-insights MCP 子进程的路径与命令（stdio 模式） | 默认 `~/Projects/jzj-os/src-bills` | ❓路径是否一致 |
 | `CURATOR_BASE_URL` | deputy | feed-curator 地址，默认 `127.0.0.1:9003` | 默认 | ❓ |
+
+| `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_DISABLE_THINKING` | feed-curator | 判定管线 LLM 供应商（OpenAI chat/completions 兼容）；mac-mini 现用智谱 GLM `glm-5.3-flash` + 禁思考（推理型模型防 JSON 截断） | 不配置（DeepSeek 默认） | 已配置 ✅（2026-12-14，key 与军情处 pi models.json 同源） |
 
 各仓库其余 env（DB URL、API key）见各自 `.env.example`，不入本表。
 
@@ -130,3 +139,12 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 | 2026-12-12 | docker build 全部报 ENOSPC / overlay2 write error，daemon 假死 | 磁盘 228G 用 199G，Docker 构建层把剩余空间吃完 | `docker builder prune -f` + `docker image prune -f` 腾出 ~3GB；剩余大镜像改到 mac-mini 首建 | 磁盘 <5GB 时别跑 docker build；本机验证完的镜像及时 `docker rmi` |
 | 2026-12-12 | src-feeds 重建 venv 时 uv sync 反复超时（watchfiles/sqlalchemy/uvloop 下载失败） | uv.lock 钉死官方 PyPI 地址，换清华镜像无效，直连官方源过慢 | `HTTPS_PROXY=http://127.0.0.1:7897 uv sync` 走 Clash 代理 | 国内网络下 uv sync 用代理，不动 uv.lock |
 | 2026-12-12 | launchd 的 feed-curator 在旧路径已消失的情况下仍在运行 | Mac 重启时 RunAtLoad 拉起，进程引用的是启动时还存在的旧路径 | 修 plist 路径 → bootout → bootstrap | launchd 引用的路径要跟目录改名同步修 |
+| 2026-12-13 | compose build 全部失败：`../<repo>` 相对 deploy/ 解析到 os-hub 里面 | 主 compose build context 与实际仓库布局（~/Projects/jzj-os/<repo>）差一层 | 修主 compose 为 `../../<repo>`（PR fix/compose-mac-mini）；期间用 override 顶 | compose 路径要以 bootstrap.sh 的实际 clone 布局为准 |
+| 2026-12-13 | src-we-mp-rss 镜像构建失败：install.sh 直连 archive.ubuntu.com | 上游 base-full(Ubuntu jammy) 的 apt 源在国内不可达 | 仓库分支 `fix/apt-mirror`：Dockerfile sed 换清华源 + PLAYWRIGHT_DOWNLOAD_HOST=npmmirror | 上游镜像内置脚本绕不开，构建期网络问题要在 Dockerfile 层解决 |
+| 2026-12-13 | me-todo 镜像构建失败：uv.lock not found | 仓库根本没提交 uv.lock（Dockerfile COPY 它） | 本机从旧 deputy 目录拷入（未入库，待提 PR 补） | Dockerfile COPY 的文件必须在 git 里 |
+| 2026-12-13 | src-bills 容器 unhealthy 但宿主机 curl 200 | Next standalone 绑了容器自带 HOSTNAME 环境变量解析出的容器 IP，容器内 127.0.0.1 不通 | compose 显式 `HOSTNAME: 0.0.0.0` | Next standalone 部署记得覆盖 HOSTNAME |
+| 2026-12-13 | src-bills / src-gigs-server 健康检查永远失败 | 镜像(node:22-slim)无 curl；gigs 根路径无路由 | 改 node fetch 健康检查；gigs 打 /api/v1/health | 健康检查命令依赖的工具要先确认镜像里有 |
+| 2026-12-13 | "feed-curator 语料库被清空"假警报（doc/article/paper 等全 0 行） | 真实生产库一直是旧 MySQL 里的 feed_curator_v2，统一迁移时只迁了 9 月已停更的 legacy feed_curator，v2 留在旧卷未迁 | 从旧卷临时 MySQL 全量 dump v2 导入统一库，11 表逐行对账一致；pipe.config 地址同步改容器视角（src-we-mp-rss:9001 / rsshub:1200） | 迁移前必须盘清"哪个库是活的"（看旧服务真实连接串），不能只按文档/库名推断；迁移类操作前先做卷级快照 |
+| 2026-12-14 | src-feeds 首次 MCP 检索后整站挂起（/health、MCP、REST 全部超时），CPU ~150%，重启才恢复 | 检索索引是进程内同步重建：jieba 纯 Python 分词占住 GIL，uvicorn 事件循环被饿死；索引按 3k 语料设计「秒级重建」，v2 真实库 5.3 万文档、重建分钟级 | src-feeds#30：重建移到独立子进程，检索路径只踢起后台构建并立即用旧索引应答；`SEARCH_INDEX_SYNC_BUILD=1` 留同步逃生阀 | 索引/缓存类「秒级」设计必须用真实生产规模回归；纯 Python CPU 工作放在 uvicorn 进程内会拖垮全站 |
+| 2026-12-14 | 判定管线全挂：run_log 大量 401 Authorization Required（api.deepseek.com） | 旧 DeepSeek API key 失效；且 LLMClient 硬编码 DeepSeek base_url/model，无法换供应商 | src-feeds#29 + os-hub compose：`LLM_API_KEY/LLM_BASE_URL/LLM_MODEL/LLM_DISABLE_THINKING` 环境变量化，切换智谱 GLM（glm-5.3-flash，禁 thinking 防推理烧光 JSON 预算），容器内实测判定返回结构正确 | 供应商凭据会过期，代码里留环境变量逃生口；推理型模型配固定 max_tokens 必须关思考 |
+| 2026-12-14 | src-feeds 每分钟打印「已启动每日源清单导出」，run_log 积累大量 failed | 容器内没有 git 二进制，导出必失败；到期检查看「上次成功 done」，永不到期 → 每分钟重试 | deploy .env `PIPES_EXPORT_GIT=0`（跳过 git 导出，直接记 done） | 定时任务的防重入条件不能只依赖「成功才更新」；容器里缺失的宿主机工具要在部署清单里显式登记 |
