@@ -103,6 +103,12 @@ services:
       DATABASE_URL: ${SRC_FEEDS_DATABASE_URL:?请在 .env 里配置 SRC_FEEDS_DATABASE_URL}
       PIPES_EXPORT_GIT: ${PIPES_EXPORT_GIT:-1}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # 判定管线供应商切换(src-feeds PR: LLM 供应商环境变量);
+      # 不配则回退 DeepSeek 默认。DEEPSEEK_API_KEY 在两者皆空时兜底。
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_DISABLE_THINKING: ${LLM_DISABLE_THINKING:-}
       WEWE_BASE_URL: ${WEWE_BASE_URL:-http://src-we-mp-rss:9001}
       WEWE_USERNAME: ${WEWE_USERNAME:-admin}
       WEWE_PASSWORD: ${WEWE_PASSWORD:-}
