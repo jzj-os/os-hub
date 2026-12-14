@@ -118,10 +118,12 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 
 | 变量 | 仓库 | 语义 | 开发机 | mac-mini |
 |---|---|---|---|---|
-| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=1` ✅ 已生效（每日 02:08 自动导出） |
+| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=0`（2026-12-14 容器化后容器内无 git，推送导出关闭；每日自动导出随之停用） |
 | `STEWARD_CREDI_URL` | steward | credi MCP 的 HTTP 端点（容器部署）；不配则退回 `STEWARD_CREDI_DIR`/`CMD` stdio 模式 | 不配置 | 容器内 `http://src-bills-mcp:9005/mcp`（compose 已配） |
 | `STEWARD_CREDI_DIR` / `STEWARD_CREDI_CMD` | steward | credi-insights MCP 子进程的路径与命令（stdio 模式） | 默认 `~/Projects/jzj-os/src-bills` | ❓路径是否一致 |
 | `CURATOR_BASE_URL` | deputy | feed-curator 地址，默认 `127.0.0.1:9003` | 默认 | ❓ |
+
+| `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_DISABLE_THINKING` | feed-curator | 判定管线 LLM 供应商（OpenAI chat/completions 兼容）；mac-mini 现用智谱 GLM `glm-5.3-flash` + 禁思考（推理型模型防 JSON 截断） | 不配置（DeepSeek 默认） | 已配置 ✅（2026-12-14，key 与军情处 pi models.json 同源） |
 
 各仓库其余 env（DB URL、API key）见各自 `.env.example`，不入本表。
 
