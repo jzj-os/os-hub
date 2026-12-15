@@ -106,7 +106,7 @@ src-  src-feeds 资讯   src-gigs 商机   src-bills 账单   src-we-mp-rss / RS
 | 生活助理 | ❌ 未开始（P4） |
 | 任务循环（pi extension 拆解执行） | ◐ 部分：回合内 loop 用 pi 自带；extension 目前只做了预算闸（语料 ≤N 次），任务拆解循环未做 |
 | 端到端测试 | ✅ 已落地但形态不同：bash harness + 断言剧本（agent-crew `e2e/`，真 MCP + 真库种删数据），不是 SDK 驱动 + LLM 评分 |
-| Langfuse trace | ❌ 未接 |
+| Langfuse trace | ◐ 部署物与埋点已落地（自托管 compose `deploy/langfuse/`；龙虾走原生 OTLP 插件直连，pi 助理走 tracing extension），mini 上线待执行 |
 | OpenViking 记忆 | ❌ 未接；当前「记忆」真源 = me-todo（待办/学习/问答）+ 各看板 DB，agent 无会话外记忆 |
 | me-goals 目标循环 | ❌ 未开始（P3） |
 | 生活循环（晨报/周复盘） | ◐ 晨报已可手动触发（军情+作战拼接）；龙虾 cron 与周复盘未配 |

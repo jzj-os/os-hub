@@ -46,7 +46,7 @@
 - [x] 包成 MCP server，对外只暴露 `ask(task, context)`，挂到龙虾下（ask-server.mjs；晨报=军情+作战拼接）
 - [x] 端到端测试程序 + 剧本（agent-crew `e2e/`，bash harness + 断言；形态与原设计不同，见 architecture.md §5 对账表）
 - [ ] 任务循环：pi extension 拆解执行（目前 extension 只做了语料预算闸）
-- [ ] 接 Langfuse（自托管）trace
+- [ ] 接 Langfuse（自托管）trace——部署物与埋点已备齐（os-hub `deploy/langfuse/` + agent-crew tracing extension + 龙虾 OTLP 插件），mini 上线走发布单 `202612160038-langfuse`
 - [ ] 接 OpenViking（火山云托管），只放「可上云」级别的内容，对比有无记忆的效果
 - [ ] 给 order-scout 加只读 MCP
 - [ ] 战机哨（商机情报哨兵，事业助理第四处；需求细节见 agent-crew intel-loop 文档需求池）
