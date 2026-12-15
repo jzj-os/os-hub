@@ -31,7 +31,7 @@
 5. mini 上的 Claude Code 排障时：先对比「当前线上快照」与 `git log` 实际 HEAD，
    **不一致 = 有人没记账**，先补账再干活。
 6. 部署指令与执行记录用**发布单**（`docs/releases/<YYYYMMDDHHMM>-<slug>.md`，
-   机制见 deploy-mac-mini.md §13）：出单 → 执行 → 回填执行结果 → 回本文件记账，
+   机制见 deploy-mac-mini.md §12）：出单 → 执行 → 回填执行结果 → 回本文件记账，
    版本号互链。
 
 ## 历史条目（新在上）

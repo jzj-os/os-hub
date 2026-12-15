@@ -14,6 +14,8 @@
 
 ## 2. 端口与服务总表
 
+> 本表是端口的**唯一真源**：其他文档只引用本节，不重列端口（2026-12-16 起，消灭第二真源）。
+
 ### 开发机 ✅
 
 | 服务 | 端口 | 运行方式 | 状态与备注 |
@@ -43,6 +45,21 @@
 本机 override（`deploy/docker-compose.override.yml`，不进 git）承担：postgres 容器 + 数据目录、src-bills-mcp 的 9005 暴露。其余历史差异（v2 库、旧 launchd/pm2/手动部署、旧目录）已全部清理。
 
 ## 3. 通用守则（所有 AI 操作者必读）
+
+### 3.0 规范怎么生效（到达率，2026-12-16 起）
+
+规范不会自动到达 AI——AI 只读「被注入或被指引」的文档。每个执行者必须有一条
+到达路径，新 AI 接入先对这张表补齐注入层，规范才算对它生效：
+
+| 执行者 | 注入层（自动加载/常驻） | 必读文档 |
+|---|---|---|
+| 开发机 Claude Code | 各仓库 `CLAUDE.md`（会话自动加载），os-hub 的文档地图指向本规范 | 本节 + §4 Git 规矩 + 目标仓库 CLAUDE.md |
+| mac-mini 运维窗口 AI | mini 上的全局 `~/.claude/CLAUDE.md`，由 `deploy/CLAUDE-mini.md` 模板安装（见 §6） | [deploy-mac-mini.md](deploy-mac-mini.md) + [deploy-log.md](deploy-log.md) 台账 |
+| 龙虾（OpenClaw） | openclaw 系统提示，硬规矩模板见 `deploy/lobster-rules.md`（部署动作写入，见 deploy-mac-mini.md §8.1） | 下方守则 1–6 的浓缩版已在其系统提示里 |
+
+**规范写法铁律**：每条规矩要么**机器可核查**（如台账快照 vs `git log` HEAD，
+不照做会露馅），要么在**动作发生的那份文档里重申**（发布单自带「执行完记台账」，
+执行者读到单子时规矩就在眼前）。两条都不占的软规矩视为不生效，写进来没用。
 
 1. **改代码前先读目标仓库的 CLAUDE.md**。规矩是仓库级而非全局的。
 2. **网络**：本机直连 GitHub 443 不通（有 Clash Verge 代理但 git 不走）。**git 一律用 SSH 远端**（`git@github.com:jzj-os/...`）；克隆上游可走 gh-proxy。9 个仓库均为 SSH，且已在组织 `jzj-os` 下。
@@ -102,32 +119,35 @@ brew services list | grep -E 'mysql|postgres'
 
 src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有完整命令）；开发机**不配置** `PIPES_EXPORT_GIT`（导出门禁默认关，见 §7）。
 
-## 6. mac-mini runbook（给运维窗口的 AI）
+## 6. mac-mini 规矩（操作全在 deploy 手册，这里只立规矩）
 
-1. **盘点优先**：首次接管先按 §2「mac-mini」小节盘点各服务的实际端口、运行方式、`.env` 位置，回填文档并 commit 到 os-hub（仅 os-hub 可直接推 main）。
-2. **部署流程**（2026-12-12 起改为 docker-compose 一键化）：全部应用容器化于 `deploy/docker-compose.yml`，一键脚本 `deploy/bootstrap.sh`（拉代码 → build → up）。**完整操作手册见 [deploy-mac-mini.md](deploy-mac-mini.md)**，含首次盘点、.env 填写、数据衔接、切换顺序、验证清单、龙虾 MCP 配置改动（stdio → HTTP）。切换前旧 launchd/pm2 方式照旧跑。
-3. **src-feeds 生产机**：`.env` 必须有 `PIPES_EXPORT_GIT=1`（合并 PR #28 后加）。如果没有，每日自动导出会静默跳过（run_log kind='export' 的 error 字段会注明），docs/pipes.json 停止更新——这不是故障，是门禁。
-4. **龙虾**：配置在 `~/.openclaw/openclaw.json`。MCP 子命令与 `mcp.servers` 格式按 OpenClaw 2026.10+ 版本（参考 me-todo/docs/openclaw-setup.md）。改配置后 `openclaw mcp doctor <name> --probe` 验证。
-5. **禁止事项**：不在 mac-mini 上做开发实验；不直接改 DB 数据（除非有明确指令并先备份）；不动 me-mind 的 DB 原文。
+> **名分（2026-12-16 起）**：mac-mini 的一切操作入口是 [deploy-mac-mini.md](deploy-mac-mini.md)
+> （部署/升级/日常运维）+ [deploy-log.md](deploy-log.md)（台账）。本节不再重复操作步骤。
 
-### 6.1 改名后的 mac-mini 同步（2026-12-12 仓库已转入组织 jzj-os 并改名）
+1. **注入层**：mini 运维窗口 AI 的 `~/.claude/CLAUDE.md` 由 `deploy/CLAUDE-mini.md`
+   模板负责（内容 = 本节禁止事项 + 台账规矩的浓缩）。手动安装/更新：
+   `cp deploy/CLAUDE-mini.md ~/.claude/CLAUDE.md`（mini 上已有全局 CLAUDE.md 时并进去，
+   不要盲目覆盖）。模板改动进 git，同步到 mini 是部署动作（记台账）。
+2. **禁止事项**：不在 mini 上做开发实验；不直接改 DB 数据（除非有明确指令并先备份）；
+   不动 me-mind 的 DB 原文；`bin/os` 是开发机工具，mini 不用。
+3. **Git**：mini 上只 pull 不 push——所有改动走分支 + PR（§4），由用户在开发机侧合并。
+4. **src-feeds 生产机**：`.env` 的 `PIPES_EXPORT_GIT` 语义与两机口径见 §7；导出静默跳过
+   **不是故障，是门禁**（run_log kind='export' 的 error 字段会注明）。
+5. **龙虾**：配置与 MCP 改动方法见 deploy-mac-mini.md §8；硬规矩注入见其 §8.1。
 
-1. 各仓库只改远端地址即可（本地目录名不动）：`git -C <repo> remote set-url origin git@github.com:jzj-os/<新名>.git`。旧地址（zjjiang/xxx）会自动跳转，不改也能用，但建议改掉。
-2.龙虾的 MCP 配置里如果有指向 `~/Projects/<旧名>` 的路径，**暂不改**——mac-mini 上目录没动，仍然有效。（等 mac-mini 切到 compose 部署后，MCP 一并从 stdio 路径换成 HTTP URL，见 deploy-mac-mini.md §8。）
-3. 以后统一整理 mac-mini 部署时再改目录名；届时需要同步：launchd plist 路径、各仓库 `.env` 里的路径、龙虾 MCP 配置的 `--directory` 路径。
-4. ⚠️ 教训（见 §8）：目录改名/移动后 `.venv` 会失效（可执行脚本的 shebang 写死绝对路径），需要 `rm -rf .venv && uv sync` 重建。
+> 历史归档：2026-12-12 仓库改名后的 mac-mini 同步步骤（改远端、暂缓目录名等）已执行完毕，
+> 原文见 git 历史（本文档 2026-12-16 之前的版本）；`.venv` 失效教训在 §8 故障档案。
 
 ## 7. 环境变量登记（跨机器有语义的）
 
 | 变量 | 仓库 | 语义 | 开发机 | mac-mini |
 |---|---|---|---|---|
-| `PIPES_EXPORT_GIT` | feed-curator | `1`/`true` 才允许导出器 commit+push docs/pipes.json | 不配置（关闭） | `=0`（2026-12-14 容器化后容器内无 git，推送导出关闭；每日自动导出随之停用） |
+| `PIPES_EXPORT_GIT` | feed-curator | 导出门禁：`1`/`true` 才允许导出器 commit+push docs/pipes.json。**缺失/为 0 时每日导出静默跳过——不是故障，是门禁**（run_log kind='export' 的 error 字段注明） | 不配置（关闭） | `=0`（2026-12-14 容器化后容器内无 git，推送导出关闭；每日自动导出随之停用） |
 | `STEWARD_CREDI_URL` | steward | credi MCP 的 HTTP 端点（容器部署）；不配则退回 `STEWARD_CREDI_DIR`/`CMD` stdio 模式 | 不配置 | 容器内 `http://src-bills-mcp:9005/mcp`（compose 已配） |
 | `STEWARD_CREDI_DIR` / `STEWARD_CREDI_CMD` | steward | credi-insights MCP 子进程的路径与命令（stdio 模式） | 默认 `~/Projects/jzj-os/src-bills` | ❓路径是否一致 |
 | `CURATOR_BASE_URL` | deputy | feed-curator 地址，默认 `127.0.0.1:9003` | 默认 | ❓ |
-
 | `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_DISABLE_THINKING` | feed-curator | 判定管线 LLM 供应商（OpenAI chat/completions 兼容）；mac-mini 现用智谱 GLM `glm-5.3-flash` + 禁思考（推理型模型防 JSON 截断） | 不配置（DeepSeek 默认） | 已配置 ✅（2026-12-14，key 与军情处 pi models.json 同源） |
-| `ANTHROPIC_AUTH_TOKEN` | agent-crew（pi 助理凭据） | 智谱 API key，经 `~/.pi/agent/models.json` 的 zhipu provider `$ANTHROPIC_AUTH_TOKEN` 插值读取；**pi 不认 `ANTHROPIC_BASE_URL`**（会直打官方 API 报 403），base URL 只能写在 models.json 里（deploy-mac-mini.md §11.2 ②） | shell 环境已有 ✅ | ❓ 待配（launchctl setenv 或 launchd plist） |
+| `ANTHROPIC_AUTH_TOKEN` | agent-crew（pi 助理凭据） | 智谱 API key，经 `~/.pi/agent/models.json` 的 zhipu provider `$ANTHROPIC_AUTH_TOKEN` 插值读取；**pi 不认 `ANTHROPIC_BASE_URL`**（会直打官方 API 报 403），base URL 只能写在 models.json 里（deploy-mac-mini.md §11.1 环境档案） | shell 环境已有 ✅ | ❓ 待配（launchctl setenv 或 launchd plist） |
 
 各仓库其余 env（DB URL、API key）见各自 `.env.example`，不入本表。
 
