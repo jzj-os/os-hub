@@ -267,3 +267,74 @@ cadence 配 daily。字段含义见 agent-crew `agents/career/docs/intel-loop.md
 - 军情处禁用的工具清单在 run.sh 的 EXCLUDE（approve/reject + curator 写工具），
   改 run.sh 前先读 agent-crew CLAUDE.md
 - agent-crew 的改动走分支 + PR（组织规矩），PR 由用户合
+
+## 12. 讲武堂上 mini（作战处同批升级，2026-12-15 起）
+
+> 前提：§11 已完成（agent 层已在 mini 跑，models.json / trust.json / .pi/mcp.json 齐备）。
+> 讲武堂**零新基建**：不新增 MCP、不新增环境变量、不动 compose——纯 agent-crew 代码升级。
+> 设计真源：agent-crew `agents/career/docs/dojo-loop.md`。
+
+### 12.1 这次升级带来什么
+
+| 项 | 内容 |
+|---|---|
+| 新组件 | `prompts/dojo.md` + `skills/dojo-syllabus`（备课）+ `skills/dojo-class`（授课）+ `run-dojo.sh` + `budget-gate-dojo.ts`（语料 ≤2 次/课） |
+| ask() 路由升级 | 晨报 > 点兵/站会/复盘（作战）> 上课/大纲/学习/备课/课程（讲武堂）> 军情处默认 |
+| 微信新玩法 | 「今天上课」「给我出大纲」「这个没懂」「懂了」（自评走门禁，AI 不得自评） |
+
+### 12.2 部署步骤
+
+```bash
+# ① 前置确认：实现 PR 已合并（agent-crew main 含 run-dojo.sh 与 dojo skills）
+git -C ~/Projects/jzj-os/agent-crew fetch origin && git -C ~/Projects/jzj-os/agent-crew log origin/main --oneline -3
+#    （看不到 dojo 相关 commit 就停手等合并）
+
+# ② 升级代码
+git -C ~/Projects/jzj-os/agent-crew pull
+
+# ③ 讲武堂模型连通冒烟（应正常开讲或如实报无主题；mini 无学习数据会走「无事出口」）
+bash ~/Projects/jzj-os/agent-crew/agents/career/run-dojo.sh -p --no-session "今天上课"
+#    期望：无 active 主题 → 如实说 + 建议建主题（这是正确行为，不算失败）
+
+# ④ 重启龙虾的 career-ask 连接让新路由生效（ask-server.mjs 改了路由关键词）
+openclaw mcp doctor career-ask --probe    # 或重启 openclaw gateway 后再 probe
+
+# ⑤ 微信端验证（龙虾对话里发）：
+#    「今天上课」→ 应回复无主题/建议建主题（无事出口）
+#    「想学 <某主题>」→ 应出 add_track 提议 → deputy 看板门禁里可见，等你批
+#    批完后「给我出大纲」→ set_curriculum 提议 → 批 → 「今天上课」→ 开讲
+
+# ⑥（可选）跑讲武堂全套 e2e（约 30–40 分钟，会种删测试数据并自动清理）
+bash ~/Projects/jzj-os/agent-crew/e2e/run-dojo.sh
+```
+
+### 12.3 记台账（必做，§11.2.1 同规矩）
+
+部署完成后更新 `docs/deploy-log.md`：快照时间戳 + agent-crew 新 HEAD + 追加历史条目
+（注明讲武堂上线 + ask() 路由升级）。
+
+### 12.4 顺带可做（上一批遗留）
+
+- 作战处 cron 入口（早点兵/晚复盘）未配——按 §11.5 正式方案给龙虾挂
+  「跑今日晨报」与「复盘一下」两个定时任务（ask() 已支持，只差龙虾侧 cron）
+- §11.4 预设问题在 deputy 看板添加（军情处心跳现在无题可答）
+
+### 12.5 边界
+
+- 讲武堂无本地档案、无定时任务（章程：学习由用户发起）；它的小结直落 deputy
+  lesson_notes，大纲/自评走门禁——排障时先看 deputy 看板门禁队列
+- 「AI 不得自评」是铁律：e2e dojo-e5 断言它。若发现 agent 未经用户确认就提 learned，
+  立即记故障档案并回滚该 commit
+
+## 13. 发布单机制（release note，2026-12-15 起）
+
+每次要求部署，开发机侧 AI 出一份**自包含发布单**，用户把它丢给 mini 运维 agent 执行：
+
+- **文件**：`docs/releases/<YYYYMMDDHHMM>-<slug>.md`，版本号 = 文件名（时间戳-主题）
+- **内容**（模板见任一现有发布单，如 `202612152053-dojo.md`）：
+  版本表（范围/依赖 commit/前置条件）→ 发布什么 → 部署步骤 → 验证清单 → 回滚 → 部署后记账
+- **流程**：开发机出单 → 分支 + PR → 用户合并 → 用户对 mini agent 说
+  「执行 `docs/releases/<版本号>.md`」→ 执行者按单干活，完成后回填单末「执行结果」
+  并按 §11.2.1 记 `deploy-log.md`
+- **两本账的分工**：release note = 指令单（这次怎么发，一次性）；
+  deploy-log = 状态账（线上现在是什么，永远最新）。版本号互链。
