@@ -41,6 +41,7 @@
 | Postgres `jzj-postgres` 容器 | 5432 | postgres:17-alpine（override），数据 bind mount `~/data/postgres/` | order_scout 库，仅 src-gigs 用 |
 | 龙虾 OpenClaw 网关 | 18789 | launchd `ai.openclaw.gateway`，宿主机原生 | MCP 已全 HTTP（见 §6） |
 | 全部应用服务 | 见 deploy/docker-compose.yml | `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml` | me-goals 8902 / me-todo 8899 / me-life 8901 / me-mind 8903 / src-feeds 9003 / src-we-mp-rss 9001 / src-gigs 3100 / src-bills 8913 / src-bills-mcp 9005 / rsshub 1200 |
+| Langfuse 观测栈（2026-12-16 起） | web 3000（局域网）；worker 3030 / clickhouse 8123+9000 / minio 9090+9091(控制台) / redis 6379 / pg 5433 均 127.0.0.1 | `docker compose -f deploy/langfuse/docker-compose.yml --env-file deploy/langfuse/.env`（独立栈，6 容器，内存合计上限 ~4.7g） | 数据命名卷；升级/排障见 deploy-mac-mini.md §13 |
 
 本机 override（`deploy/docker-compose.override.yml`，不进 git）承担：postgres 容器 + 数据目录、src-bills-mcp 的 9005 暴露。其余历史差异（v2 库、旧 launchd/pm2/手动部署、旧目录）已全部清理。
 
