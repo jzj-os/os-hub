@@ -64,7 +64,7 @@ src-  src-feeds 资讯   src-gigs 商机   src-bills 账单   src-we-mp-rss / RS
 | 新名 | 原名 | 职能 | 归属 | 栈 | 存储 | 看板端口 | MCP |
 |---|---|---|---|---|---|---|---|
 | os-hub | harbor | 总管 | — | 脚本 + 文档 | — | — | — |
-| agent-crew | （新建） | 两个 pi 助理 + 龙虾配置 + 端到端测试 | — | TS（骨架已建） | — | — | 对外 `ask` |
+| agent-crew | （新建） | 两个 pi 助理 + 龙虾配置 + 端到端测试 | — | TS | — | — | 对外 `ask`（事业助理已上线：军情处/作战处/讲武堂 6 loop） |
 | me-goals | compass | 目标（OKR） | 龙虾独占写权；两助理只读本领域 | Py + FastAPI + fastmcp | SQLite | 8902 | stdio |
 | me-todo | deputy | 待办（项目、主攻、情报问答、讲武堂） | 事业助理 | Py + FastAPI + 官方 mcp SDK | SQLite | 8899 | stdio |
 | me-life | steward | 生活（运动、饮食、身体、通勤、消费汇总） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8901 | stdio |
@@ -74,7 +74,7 @@ src-  src-feeds 资讯   src-gigs 商机   src-bills 账单   src-we-mp-rss / RS
 | src-bills | credi-insights | 信用卡账单 | 生活助理（经 me-life） | Next.js + Prisma | MySQL | 3000 | stdio |
 | src-we-mp-rss | we-mp-rss | 公众号 RSS（上游 fork，保留原项目名） | 事业助理（经 src-feeds） | Py | MySQL | 9001 | 无 |
 
-**改名范围**：只改 GitHub 仓库名、本地目录、git 远端和 `repos.yaml`。代码里的包名、MCP 名字、环境变量（如 `STEWARD_DB`）、数据库文件名暂时不动，所以 me-life 里的程序仍叫 steward。**改名已于 2026-12-12 执行完毕**：9 个仓库转入 GitHub 组织 `jzj-os`，本地统一在 `~/Projects/jzj-os/`；mac-mini 同远端步骤见 ops.md §6.1。
+**改名范围**：只改 GitHub 仓库名、本地目录、git 远端和 `repos.yaml`。代码里的包名、MCP 名字、环境变量（如 `STEWARD_DB`）、数据库文件名暂时不动，所以 me-life 里的程序仍叫 steward。**改名已于 2026-12-12 执行完毕**：9 个仓库转入 GitHub 组织 `jzj-os`，本地统一在 `~/Projects/jzj-os/`；mac-mini 同远端步骤也已执行完毕（原 ops.md §6.1，已归档进 git 历史）。
 
 基础设施（不属于任何仓库）：
 
@@ -94,9 +94,22 @@ src-  src-feeds 资讯   src-gigs 商机   src-bills 账单   src-we-mp-rss / RS
 5. **每条跨系统调用只有一个出口模块。** 沿用 me-todo `services/curator.py` 的做法：集中封装、统一错误转译、下游不可用时降级。
 6. **门禁规则**：会改动「真源」的写操作（项目状态、OKR）走提议 → 我批准；记录型数据（打卡、饮食、情绪）直接写入。目前 me-todo 与 me-goals 各有一份门禁实现，等第三个系统需要时再抽成公共代码。
 
-## 5. Agent 设计
+## 5. Agent 设计（愿景 vs 已落地）
 
 两个助理是我学习 agent 的主战场。loop、记忆、测试从第一个助理开始就要有。
+
+**先对账（2026-12-16），再读愿景**——下面 5.1–5.4 是设计愿景，落地情况以本表为准：
+
+| 设计项 | 状态 |
+|---|---|
+| 事业助理 `ask(task)` MCP | ✅ 已上线 mini（军情处/作战处/讲武堂共 6 loop，路由：晨报 > 点兵/复盘 > 上课/备课 > 军情默认，口令表见 [usage.md](usage.md)） |
+| 生活助理 | ❌ 未开始（P4） |
+| 任务循环（pi extension 拆解执行） | ◐ 部分：回合内 loop 用 pi 自带；extension 目前只做了预算闸（语料 ≤N 次），任务拆解循环未做 |
+| 端到端测试 | ✅ 已落地但形态不同：bash harness + 断言剧本（agent-crew `e2e/`，真 MCP + 真库种删数据），不是 SDK 驱动 + LLM 评分 |
+| Langfuse trace | ❌ 未接 |
+| OpenViking 记忆 | ❌ 未接；当前「记忆」真源 = me-todo（待办/学习/问答）+ 各看板 DB，agent 无会话外记忆 |
+| me-goals 目标循环 | ❌ 未开始（P3） |
+| 生活循环（晨报/周复盘） | ◐ 晨报已可手动触发（军情+作战拼接）；龙虾 cron 与周复盘未配 |
 
 ### 5.1 三层 loop
 
@@ -176,7 +189,7 @@ me-goals 现在只存 OKR、打快照、走门禁，KR 进度要我自己想起�
 ```
 ~/Projects/jzj-os/
 ├── os-hub/         # 本仓库：repos.yaml、bin/os、docs、infra
-├── agent-crew/     # 两个 pi 助理、龙虾配置、端到端测试（P2 起填充）
+├── agent-crew/     # pi 助理（事业助理已上线）、龙虾配置、端到端测试
 ├── me-goals/  me-todo/  me-life/  me-mind/      # 个人数据层
 └── src-feeds/ src-gigs/ src-bills/ src-we-mp-rss/  # 外部数据层
 ```
@@ -185,9 +198,11 @@ me-goals 现在只存 OKR、打快照、走门禁，KR 进度要我自己想起�
 
 - **`repos.yaml`**：服务与基础设施的唯一清单（分层、归属、端口、启动方式）
 - **`bin/os`**：`status`（各仓库 git 状态）/ `doctor`（环境体检）/ `list` / `up / down`（按需起停）——开发机口径
-- **`deploy/`**：mac-mini 线上一键部署（`docker-compose.yml` 全应用容器化 + `.env.example` + `bootstrap.sh`；龙虾与数据库留宿主机），手册见 **`docs/deploy-mac-mini.md`**
+- **`deploy/`**：mac-mini 线上一键部署（compose + `.env.example` + `bootstrap.sh` + agent 层/龙虾注入层模板 `CLAUDE-mini.md`、`lobster-rules.md`），手册见 **`docs/deploy-mac-mini.md`**（mac-mini 唯一运维入口）
 - **`infra/docker-compose.yml`**：RSSHub 等开发机基础设施
-- **`docs/ops.md`**：端口总表、Git 规矩、环境变量登记、故障档案——任何服务操作先查它
+- **`docs/ops.md`**：端口唯一真源、到达率、通用守则、Git 规矩、环境变量登记、故障档案——任何服务操作先查它
+- **`docs/usage.md`**：口令表与龙虾 cron 模板——日常怎么用
+- **`docs/deploy-log.md` + `docs/releases/`**：部署台账 + 发布单（两本账分工见 deploy-mac-mini.md §12）
 - **`docs/roadmap.md`**：路线图与待定问题
 
-**开发机与线上**：开发机按需起正在改的系统；线上 mac-mini 由我手动部署，运维窗口的 AI 按 ops.md §6 操作，os-hub 不直接碰它。
+**开发机与线上**：开发机按需起正在改的系统；线上 mac-mini 由我手动部署，运维窗口的 AI 按 ops.md §6 规矩 + deploy-mac-mini.md 手册操作，os-hub 不直接碰它。

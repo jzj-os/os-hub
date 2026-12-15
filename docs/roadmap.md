@@ -30,7 +30,7 @@
 - [x] 本地 9 个目录收进 `~/Projects/jzj-os/` 并改名，远端全部更新；`repos/` 软链接机制已删除（仓库本就在一起）
 - [x] 修写死的路径：me-life 默认读 `~/Projects/jzj-os/src-bills`（已提交推送）；src-feeds 的 launchd plist 路径已修，`.venv` 因搬家重建
 - [ ] 各仓库 README 里互相引用的 GitHub 链接（旧地址会跳转，暂不阻塞）
-- [ ] mac-mini 同步步骤已写进 `ops.md` §6：先只改远端地址，目录名以后统一整理部署时再动
+- [x] mac-mini 同步步骤已执行完毕（2026-12-12 改远端；原 ops.md §6.1 已归档进 git 历史）
 - [x] agent-crew 已建（jzj-os/agent-crew，private，骨架已推）
 - [x] 组织内 9 个仓库保持 PUBLIC——用户确认过（2026-12-12）。DB 数据、.env 均在 gitignore 内，无泄漏风险；今后注意不要把含个人内容的文件放进这些仓库
 
@@ -38,12 +38,19 @@
 
 事业助理的数据最多（deputy、feed-curator、order-scout），学习价值大，隐私压力小。
 
-- [ ] 用 pi 1.0 装配事业助理：人设 + 本领域 MCP（deputy / feed-curator）+ skill（把 deputy `docs/` 下的三份 SOP 改写成 skill）
-- [ ] 任务循环：用 pi extension 实现接任务 → 执行 → 自检 → 回报
-- [ ] 包成 MCP server，对外只暴露 `ask(task, context)`，挂到龙虾下
-- [ ] 端到端测试程序 + 第一批剧本（放 harbor），接 Langfuse（自托管）
+> **进度（2026-12-16）**：军情处 ✅（研报/荐文/心跳，E1–E7 绿）、作战处 ✅（点兵/复盘，O1–O7 绿）、
+> 讲武堂 ✅（备课/授课，D1–D9 绿）——三者均已/正在上 mini，模型统一 glm-5.3-flash。
+> 设计真源在 agent-crew `agents/career/docs/`（intel-loop / ops-loop / dojo-loop）。
+
+- [x] 用 pi 装配事业助理：人设 + 本领域 MCP（deputy / feed-curator）+ skill（每处一个设计文档 + 人设 + SOP skills）
+- [x] 包成 MCP server，对外只暴露 `ask(task, context)`，挂到龙虾下（ask-server.mjs；晨报=军情+作战拼接）
+- [x] 端到端测试程序 + 剧本（agent-crew `e2e/`，bash harness + 断言；形态与原设计不同，见 architecture.md §5 对账表）
+- [ ] 任务循环：pi extension 拆解执行（目前 extension 只做了语料预算闸）
+- [ ] 接 Langfuse（自托管）trace
 - [ ] 接 OpenViking（火山云托管），只放「可上云」级别的内容，对比有无记忆的效果
 - [ ] 给 order-scout 加只读 MCP
+- [ ] 战机哨（商机情报哨兵，事业助理第四处；需求细节见 agent-crew intel-loop 文档需求池）
+- [ ] 龙虾侧定时任务接入（早点兵/晚复盘/晨报 cron，口令见 os-hub usage.md）
 
 ## P3 生活循环 + me-goals 目标循环
 

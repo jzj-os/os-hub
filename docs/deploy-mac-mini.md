@@ -16,11 +16,15 @@
 
 ## 1. 部署形态
 
+> 端口的唯一真源是 [ops.md](ops.md) §2 总表，下图只示意部署形态。
+
 ```
 mac-mini（宿主机）
 ├── 龙虾 OpenClaw（原生，不在容器里）── 微信入口、心跳、Tailscale Serve
-├── MySQL（brew 3306）· Postgres（brew 5432）        ← 数据库层不动，旧数据零迁移
+├── jzj-mysql（mysql:8.4 容器，3306/13306，数据 ~/data/mysql/，四库合一）
+├── jzj-postgres（postgres:17-alpine 容器，5432，数据 ~/data/postgres/，override）
 ├── Chrome 调试浏览器（9222，src-gigs 采集搭车）
+├── agent 层：agent-crew（pi 助理，宿主机原生，不进容器，2026-12-14 起）
 └── docker compose「jzj-os」（应用层全部容器化，端口只绑 127.0.0.1）
      ├── me-goals        8902   看板 + MCP(/mcp)
      ├── me-todo         8899   看板 + MCP(/mcp)
@@ -35,6 +39,8 @@ mac-mini（宿主机）
 ```
 
 容器 → 宿主机数据库走 `host.docker.internal`；容器间互访走 compose 服务名。
+「数据库层不动」的含义 = **数据文件原地保留**（旧库本就是容器，统一成 jzj-mysql/jzj-postgres
+后 bind mount 原目录，零迁移）。
 
 ## 2. 第一步：盘点现状（动手前必做）
 
@@ -145,14 +151,29 @@ MCP 从「宿主机 stdio 子进程」改成「HTTP URL」，每个条目把
 改完重启 OpenClaw，让龙虾随便调一个工具（比如 compass 的只读工具）确认连通。
 注意：URL 必须带端口（如 `127.0.0.1:8902`），裸 `127.0.0.1` 会被 421 拒掉。
 
+配置文件：`~/.openclaw/openclaw.json`；MCP 子命令与 `mcp.servers` 格式按 OpenClaw
+2026.10+（参考 me-todo/docs/openclaw-setup.md），改完 `openclaw mcp doctor <name> --probe` 验证。
+
+### 8.1 龙虾硬规矩注入（2026-12-16 起）
+
+龙虾不会主动读 os-hub 文档，规矩要写进它的系统提示。模板：`deploy/lobster-rules.md`
+（浓缩版守则：数据不出家门 / 操作先读 ops.md 对应节 / 部署走发布单 / 不碰 DB 原文）。
+把它贴进 openclaw 系统提示（SOUL/系统 prompt 配置处）并验证龙虾能复述其中两条。
+更新模板后同样操作，记台账。
+
 ## 9. 日常运维
 
-- **更新代码**：改完代码推 main 后，mac-mini 上重跑 `./bootstrap.sh`（pull + build + up，只重建有变化的镜像）。
+> **名分**：本手册 + [deploy-log.md](deploy-log.md) 台账是 mac-mini 的唯一运维入口
+> （名分声明见 ops.md §6；mini 禁止事项也在那里）。
+
+- **更新代码（服务层）**：改完代码推 main 后，mac-mini 上重跑 `./bootstrap.sh`（pull + build + up，只重建有变化的镜像）。
+- **更新代码（agent 层）**：`git -C ~/Projects/jzj-os/agent-crew pull`；若改了 `ask-server.mjs` 路由，`openclaw mcp doctor career-ask --probe` 或重启 gateway 生效。
 - **日志**：`docker compose logs -f <服务名>`（服务名 = compose 里的 key）。
 - **单服务重启**：`docker compose restart <服务名>`。
 - **备份**：me-* 的库在 `deploy/volumes/<repo>/*.db`，直接拷文件（拷之前停对应容器或确保无写入）；src-* 在宿主机 MySQL/Postgres，按原习惯备份。
 - **一键停/起**：`docker compose down` / `docker compose up -d`。
-- bin/os 是**开发机**工具，mac-mini 不要用它；本手册是 mac-mini 的唯一运维入口。
+- bin/os 是**开发机**工具，mac-mini 不要用。
+- **任何部署/升级做完，当场记台账**（deploy-log.md，文件内有记账规矩；发布单流程见 §12）。
 
 ## 10. 已知边界
 
@@ -164,169 +185,62 @@ MCP 从「宿主机 stdio 子进程」改成「HTTP URL」，每个条目把
   容器内 localhost 不通，需要改成 `host.docker.internal:1200`（在 src-feeds 看板/DB 配置里改，不用改代码）。
 - OpenViking、Langfuse、agent-crew（两个 pi 助理）还没进这份 compose，等 P2/P3。
 
-## 11. 军情处 agent 上 mini（agent-crew，2026-12-14 起）
+## 11. agent 层增量档案（2026-12-16 起改为索引制）
 
-> 军情处 = 事业助理的第一个模块（研报/荐文双 loop），pi 装配，**宿主机原生跑，不进容器**
-> （容器跑服务、宿主机跑 agent——agent 只连 HTTP MCP，无状态无卷，容器化无收益）。
-> 设计真源：agent-crew `agents/career/docs/intel-loop.md`。
+> **规矩**：本手册不再收 per-agent 部署长文——agent 层每次升级一律走 §12 发布单
+> （自包含指令单），本节只留批次索引和环境档案。历史长文见 git 历史（2026-12-16 之前版本）。
 
-### 11.1 前置
+| 批次 | 上线 | 内容 | 发布单 | 台账 |
+|---|---|---|---|---|
+| 军情处 + 作战处 | 2026-12-14 | pi 装配 + run.sh / run-ops.sh（研报/荐文/点兵/复盘）+ ask() 上龙虾 | —（早于发布单机制） | 202612141814 |
+| 讲武堂 | 待执行 | run-dojo.sh + 备课/授课 skill + 语料预算闸 + ask() 路由升级 | `202612152053-dojo` | 待记 |
 
-1. §4 compose 已部署且验证通过：deputy `127.0.0.1:8899`、src-feeds `127.0.0.1:9003` 都健康
-2. src-feeds 容器的 `DEEPSEEK_API_KEY` 已配置（§2 盘点项）——**判定管线没跑过的话，
-   军情处只有关键词召回，没有领域/星级过滤**（进容器跑
-   `POST http://127.0.0.1:9003/api/analyze/run` 触发全量判定，1.5 万篇约 2–4 小时）
-3. mini 上 git 走 SSH（§3 规矩一致）
+agent 层常备边界（排障先看这里）：
 
-### 11.2 部署步骤
+- **容器跑服务、宿主机跑 agent**：agent 只连 HTTP MCP，无状态无卷，容器化无收益
+- agent-crew 改动走分支 + PR（组织规矩），用户合并；改 run.sh 前先读 agent-crew CLAUDE.md
+- 军情处 `data/archive.db` 是本地文件不迁移；讲武堂无本地档案、无定时任务（章程：学习由用户发起）
+- 「AI 不得自评」是讲武堂铁律（e2e dojo-e5 断言）；发现 agent 未经确认就提 learned，立即记 §8 故障档案并回滚该 commit
+- 讲武堂排障先看 deputy 看板门禁队列（小结落 lesson_notes，大纲/自评走门禁）
 
-```bash
-# ① 克隆 agent-crew（private，SSH）
-cd ~/Projects && git clone git@github.com:jzj-os/agent-crew.git && cd agent-crew
+### 11.1 环境档案（重装机/换机时的一次性配置）
 
-# ② 装 pi；模型统一 glm-5.3-flash（智谱 anthropic 兼容端点）
-brew install pi          # 或 npm -g，以 pi 官方为准
-#    关键：pi 不认 ANTHROPIC_BASE_URL 环境变量（2026-12-14 实测，会直打官方 API 报
-#    403 Request not allowed）。必须用 ~/.pi/agent/models.json 注册 zhipu provider：
-#   {
-#     "providers": {
-#       "zhipu": {
-#         "name": "智谱 GLM（anthropic 兼容端点）",
-#         "baseUrl": "https://open.bigmodel.cn/api/anthropic",
-#         "api": "anthropic-messages",
-#         "apiKey": "$ANTHROPIC_AUTH_TOKEN",
-#         "models": [{ "id": "glm-5.3-flash", "name": "GLM-5.3 Flash",
-#                      "reasoning": true, "contextWindow": 200000,
-#                      "maxTokens": 65536, "input": ["text"] }]
-#       }
-#     }
-#   }
-#    并保证 launchd/openclaw 运行环境里有 ANTHROPIC_AUTH_TOKEN（智谱 key，
-#    开发机上它已在 shell 环境里；mini 上用 launchctl setenv 或 launchd plist 配）
+pi 助理在 mini 上的四处一次性配置（clone agent-crew 之后）：
 
-# ③ 配 pi 项目信任（非交互模式连项目级 MCP 必需）
-#    ~/.pi/agent/trust.json 加一行（路径按实际 clone 位置）：
-#   { "<clone路径>/agent-crew": true }
+1. **pi + 模型**：装 pi；**pi 不认 `ANTHROPIC_BASE_URL`**（会直打官方 API 报 403
+   Request not allowed），必须用 `~/.pi/agent/models.json` 注册 zhipu provider：
 
-# ④ 改项目 MCP 接线：deputy 容器是 HTTP，不是开发机的 stdio
-#    编辑 agent-crew/.pi/mcp.json：
-#   {
-#     "mcpServers": {
-#       "deputy":  { "url": "http://127.0.0.1:8899/mcp" },
-#       "curator": { "url": "http://127.0.0.1:9003/mcp/" }
-#     }
-#   }
-#    （curator 末尾斜杠必须带；deputy 若 307 重定向也补斜杠）
+   ```json
+   { "providers": { "zhipu": {
+       "name": "智谱 GLM（anthropic 兼容端点）",
+       "baseUrl": "https://open.bigmodel.cn/api/anthropic",
+       "api": "anthropic-messages",
+       "apiKey": "$ANTHROPIC_AUTH_TOKEN",
+       "models": [{ "id": "glm-5.3-flash", "name": "GLM-5.3 Flash",
+                    "reasoning": true, "contextWindow": 200000,
+                    "maxTokens": 65536, "input": ["text"] }] } } }
+   ```
 
-# ⑤ 验证连通（应显示 deputy/curator 各自工具列表且 connected）
-pi mcp list
+   并保证 launchd/openclaw 运行环境里有 `ANTHROPIC_AUTH_TOKEN`（智谱 key；
+   `launchctl setenv` 或 launchd plist 配置，登记见 ops.md §7）。
+2. **pi 项目信任**（非交互模式连项目级 MCP 必需）：`~/.pi/agent/trust.json` 加
+   `{ "<clone路径>/agent-crew": true }`
+3. **项目 MCP 接线**（mini 是容器 HTTP，不是开发机的 stdio），编辑 `agent-crew/.pi/mcp.json`：
 
-# ⑥ 模型连通冒烟（应回复「模型连通」四字）
-bash agents/career/run-ops.sh -p --no-session "只回复四个字：模型连通"
-```
+   ```json
+   { "mcpServers": {
+       "deputy":  { "url": "http://127.0.0.1:8899/mcp" },
+       "curator": { "url": "http://127.0.0.1:9003/mcp/" } } }
+   ```
 
-### 11.2.1 部署完成后：记台账（必做）
+   （curator 末尾斜杠必须带；deputy 若 307 重定向也补斜杠）
+4. **验证**：`pi mcp list` 全 connected + `bash agents/career/run-ops.sh -p --no-session "只回复四个字：模型连通"`
 
-更新 `docs/deploy-log.md`：改顶部「当前线上快照」+ 按文件内模板追加一条历史
-（时间戳 + mini 本地各仓库 HEAD commit + 干了什么 + 新功能 + 验证 + 遗留）。
-这是下次运维窗口的交接界面——不记账，下一个 Claude Code 就不知道线上是什么。
+mini 上遗留两项（2026-12-14 记账）：MySQL 备份 cron 未建；作战处 cron 入口未配
+（口令与 cron 模板见 [usage.md](usage.md)，ask() 已支持，只差龙虾侧 cron）；
+预设问题在 deputy 看板添加（军情处心跳无题可答）。
 
-### 11.3 验证清单
-
-```bash
-cd <clone路径>/agent-crew
-
-# 快速冒烟：研报问答（判定没跑完前走「关键词召回+如实降级」形态，属正常）
-./agents/career/run.sh -p --no-session "具身智能最近有什么进展？"
-# 期望：结论先行 + [doc:<id>] 引用 + confidence 如实；绝不编造
-
-# 心跳（当日已答过会转「无到期问题」沉默，属正确行为）
-./agents/career/run.sh -p --no-session "军情处：跑今日心跳"
-
-# 全套 E2E（约 15–20 分钟，E1–E7 应全绿）
-bash e2e/run-intel.sh
-```
-
-### 11.4 预设问题在 mini 重建
-
-种子题不跨机迁移（配置口径 mini 为准）：在 deputy 看板（`127.0.0.1:8899`）逐道添加，
-cadence 配 daily。字段含义见 agent-crew `agents/career/docs/intel-loop.md` §3
-（title / prompt / cadence / filter：domain、kinds、days、max_docs）。
-
-### 11.5 心跳接管（两阶段）
-
-- **过渡**（现在就能用）：mini 上用 launchd plist 定时调
-  `./agents/career/run.sh -p --no-session "军情处：跑今日心跳"`，每 30 分钟一次
-  （没到期题零成本跳过； deputy/curator 任一不可用时报失败不重试）
-- **正式**（待做）：包成 `ask(task, context)` MCP 挂到龙虾下，cron 由龙虾管
-  （agent-crew intel-loop.md §8「暂不做」项，两 loop 稳定后做）
-
-### 11.6 边界
-
-- `agents/career/data/archive.db`（荐文/对话档）是本地文件，不迁移，从零开始
-- 军情处禁用的工具清单在 run.sh 的 EXCLUDE（approve/reject + curator 写工具），
-  改 run.sh 前先读 agent-crew CLAUDE.md
-- agent-crew 的改动走分支 + PR（组织规矩），PR 由用户合
-
-## 12. 讲武堂上 mini（作战处同批升级，2026-12-15 起）
-
-> 前提：§11 已完成（agent 层已在 mini 跑，models.json / trust.json / .pi/mcp.json 齐备）。
-> 讲武堂**零新基建**：不新增 MCP、不新增环境变量、不动 compose——纯 agent-crew 代码升级。
-> 设计真源：agent-crew `agents/career/docs/dojo-loop.md`。
-
-### 12.1 这次升级带来什么
-
-| 项 | 内容 |
-|---|---|
-| 新组件 | `prompts/dojo.md` + `skills/dojo-syllabus`（备课）+ `skills/dojo-class`（授课）+ `run-dojo.sh` + `budget-gate-dojo.ts`（语料 ≤2 次/课） |
-| ask() 路由升级 | 晨报 > 点兵/站会/复盘（作战）> 上课/大纲/学习/备课/课程（讲武堂）> 军情处默认 |
-| 微信新玩法 | 「今天上课」「给我出大纲」「这个没懂」「懂了」（自评走门禁，AI 不得自评） |
-
-### 12.2 部署步骤
-
-```bash
-# ① 前置确认：实现 PR 已合并（agent-crew main 含 run-dojo.sh 与 dojo skills）
-git -C ~/Projects/jzj-os/agent-crew fetch origin && git -C ~/Projects/jzj-os/agent-crew log origin/main --oneline -3
-#    （看不到 dojo 相关 commit 就停手等合并）
-
-# ② 升级代码
-git -C ~/Projects/jzj-os/agent-crew pull
-
-# ③ 讲武堂模型连通冒烟（应正常开讲或如实报无主题；mini 无学习数据会走「无事出口」）
-bash ~/Projects/jzj-os/agent-crew/agents/career/run-dojo.sh -p --no-session "今天上课"
-#    期望：无 active 主题 → 如实说 + 建议建主题（这是正确行为，不算失败）
-
-# ④ 重启龙虾的 career-ask 连接让新路由生效（ask-server.mjs 改了路由关键词）
-openclaw mcp doctor career-ask --probe    # 或重启 openclaw gateway 后再 probe
-
-# ⑤ 微信端验证（龙虾对话里发）：
-#    「今天上课」→ 应回复无主题/建议建主题（无事出口）
-#    「想学 <某主题>」→ 应出 add_track 提议 → deputy 看板门禁里可见，等你批
-#    批完后「给我出大纲」→ set_curriculum 提议 → 批 → 「今天上课」→ 开讲
-
-# ⑥（可选）跑讲武堂全套 e2e（约 30–40 分钟，会种删测试数据并自动清理）
-bash ~/Projects/jzj-os/agent-crew/e2e/run-dojo.sh
-```
-
-### 12.3 记台账（必做，§11.2.1 同规矩）
-
-部署完成后更新 `docs/deploy-log.md`：快照时间戳 + agent-crew 新 HEAD + 追加历史条目
-（注明讲武堂上线 + ask() 路由升级）。
-
-### 12.4 顺带可做（上一批遗留）
-
-- 作战处 cron 入口（早点兵/晚复盘）未配——按 §11.5 正式方案给龙虾挂
-  「跑今日晨报」与「复盘一下」两个定时任务（ask() 已支持，只差龙虾侧 cron）
-- §11.4 预设问题在 deputy 看板添加（军情处心跳现在无题可答）
-
-### 12.5 边界
-
-- 讲武堂无本地档案、无定时任务（章程：学习由用户发起）；它的小结直落 deputy
-  lesson_notes，大纲/自评走门禁——排障时先看 deputy 看板门禁队列
-- 「AI 不得自评」是铁律：e2e dojo-e5 断言它。若发现 agent 未经用户确认就提 learned，
-  立即记故障档案并回滚该 commit
-
-## 13. 发布单机制（release note，2026-12-15 起）
+## 12. 发布单机制（release note，2026-12-15 起）
 
 每次要求部署，开发机侧 AI 出一份**自包含发布单**，用户把它丢给 mini 运维 agent 执行：
 
@@ -335,6 +249,8 @@ bash ~/Projects/jzj-os/agent-crew/e2e/run-dojo.sh
   版本表（范围/依赖 commit/前置条件）→ 发布什么 → 部署步骤 → 验证清单 → 回滚 → 部署后记账
 - **流程**：开发机出单 → 分支 + PR → 用户合并 → 用户对 mini agent 说
   「执行 `docs/releases/<版本号>.md`」→ 执行者按单干活，完成后回填单末「执行结果」
-  并按 §11.2.1 记 `deploy-log.md`
+  并按 deploy-log.md 内「记账规矩」记台账
+- **2026-12-16 起硬规矩**：agent 层增量**只走发布单**，不再写进本手册正长文（§11 索引制）；
+  服务层结构性变更（换库、换部署形态）才允许写进 §1–§10
 - **两本账的分工**：release note = 指令单（这次怎么发，一次性）；
   deploy-log = 状态账（线上现在是什么，永远最新）。版本号互链。
