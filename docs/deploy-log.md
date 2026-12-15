@@ -10,13 +10,13 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **待部署**（agent 层尚未上 mini） |
-| 部署版本 | 服务层 `20261213` · agent 层待部署 |
-| os-hub | `8b75271` |
-| agent-crew | `4a76a0f`（军情处 v1 + 作战处 v1，待 clone 到 mini） |
+| 最后部署时间戳 | **202612141814**（服务层+agent 层均已上线） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261214` |
+| os-hub | `13adfcb` |
+| agent-crew | `4a76a0f`（军情处 v1 + 作战处 v1 + ask() 晨报路由，已上 mini） |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
-| src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考） |
-| 健康状态 | 服务层全绿（20261213 实测回填）；agent 层未验证 |
+| src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
+| 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
 
 ## 记账规矩（所有 AI 操作者必读）
 
@@ -32,6 +32,26 @@
    **不一致 = 有人没记账**，先补账再干活。
 
 ## 历史条目（新在上）
+
+
+## 202612141814 · agent 层上 mini 完成（军情处+作战处+ask()）+ 服务层发布
+- 版本：os-hub `13adfcb` / agent-crew `4a76a0f` / src-feeds（#27/#29/#30 合并）/ src-we-mp-rss #1 / me-todo #33
+- 干了什么：①agent 层落 mini：pi v1.10.0 二进制（GitHub release，ghfast.top 镜像）、trust.json、
+  .pi/mcp.json（deputy/curator HTTP）、模型统一 zhipu/glm-5.3-flash（anthropic 兼容端点，
+  ANTHROPIC_AUTH_TOKEN 经 launchctl setenv + 龙虾 gateway env file 注入）；②军情处心跳
+  launchd（com.jzj.intel-heartbeat，30 分钟）上线并实测；③ask() MCP career-ask 挂龙虾
+  （stdio，doctor probe ok）；④龙虾 OpenClaw 升级 2026.9.4→2026.12.10（Node 26.8.2→26.15.0，
+  微信插件 2.4.9→2.4.10，飞书插件重装修复）；⑤服务层发布：6 PR 合并（os-hub#3、src-feeds
+  #27/#29/#30、src-we-mp-rss#1、me-todo#33），11 镜像从 main 重建，override 精简到只剩 postgres。
+- 新功能/变更（交接必读）：**agent-crew mini 与开发机对齐**（作战处 run-ops.sh 上线，ask-server
+  路由晨报）；mini models.json 形态 = zhipu provider + `$ANTHROPIC_AUTH_TOKEN`（与开发机一致，
+  旧 glm/openai 形态已备份 models.json.bak-glm-20261214）；检索索引重建出进程
+  （SEARCH_PREVIEW_CHARS=1500），索引 53365 docs 持久化在 deploy/volumes/src-feeds/search_index/；
+  判定积压 1 万+ 自动消化中（~99% 成功）。
+- 验证：E2E E1-E7 全绿（E5/E6 已适配容器化）；run.sh/run-ops.sh「模型连通」冒烟通过；
+  pi mcp list deputy 11/curator 12 tools connected；ask() doctor probe ok；全容器 healthy。
+- 遗留：①MySQL 备份 cron 未建；②作战处 cron 入口（早点兵/晚复盘）未配 launchd——按 §11.5
+  正式方案走龙虾 cron；③§11.4 预设问题待用户在 deputy 看板添加。
 
 <!-- 模板：
 ## 202612141808 · <一句话主题>
@@ -49,8 +69,7 @@
 - 新功能/变更：agent-crew 新增**作战处**（点兵/复盘两 loop）+ 晨报拼接（军情早报+点兵
   一次 ask() 返回）；run.sh/run-ops.sh 默认 `--provider zhipu --model glm-5.3-flash`。
 - 验证：开发机 e2e O1–O7 全绿（15 断言，glm 默认配置）；军情处 E1–E7 此前已绿。
-- 遗留：**mini 尚未部署 agent 层**——按 deploy-mac-mini.md §11.2 执行（注意 ② models.json
-  与 ANTHROPIC_AUTH_TOKEN）；mini 上配好后把本条遗留改为已完成并记新条目。
+- 遗留：~~mini 尚未部署 agent 层~~ **已完成（见下方新条目）**。
 
 ## 202612130900 · 服务层 compose 一键化上线（首次部署，时间回填为约值）
 - 版本：os-hub `docs/intel-agent-mini` 合并前主线 / 服务层首次全量
