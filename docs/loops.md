@@ -5,6 +5,7 @@
 > agent-crew `agents/career/docs/`，账房在 `agents/life/docs/bills-loop.md`）；
 > 本文管的是它们之间怎么拼、谁触发、数据怎么流、权限怎么分。
 > 架构愿景在 architecture.md §5；本文是它的可执行版，冲突处以本文 + 各 loop 文档为准。
+> 按功能（Goal / Task / Event Bus / Patrol / Learning）看同一套循环，见 [loop-architecture.md](loop-architecture.md)。
 >
 > 方法论同前：每个 loop 一轮「需求 → 设计 → 能力 → 实现 → Eval → 迭代」，
 > 设计过审后才写代码。
