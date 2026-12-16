@@ -5,3 +5,4 @@
 # 部署层本地产物
 deploy/.env
 deploy/volumes/
+deploy/langfuse/.backups/

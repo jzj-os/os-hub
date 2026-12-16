@@ -10,10 +10,12 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612141814**（服务层+agent 层均已上线） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261214` |
-| os-hub | `13adfcb` |
-| agent-crew | `4a76a0f`（军情处 v1 + 作战处 v1 + ask() 晨报路由，已上 mini） |
+| 最后部署时间戳 | **202612170033**（记录处上 mini + langfuse 项目更名 personal-os） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261217` · 观测栈 `20261216` |
+| os-hub | `14dd4b9` |
+| agent-crew | `868635f`（军情处+作战处+讲武堂+账房+**记录处**+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
+| Langfuse 项目 | **personal-os**（2026-12-17 由 career 更名，org-personal-os / proj-career 不变） |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
 | src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
 | 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
@@ -35,6 +37,21 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612170033 · 记录处（生活助理 M1）上 mini + Langfuse 项目更名 personal-os（发布单 202612170016）
+- 版本：os-hub `14dd4b9`（PR #21/#22）/ agent-crew `868635f`（PR #15）/ me-mind `7e80402`
+- 干了什么：①记录处上线：run-life.sh 统一入口（账房 5 skill + life-records），anchor
+  （me-mind stdio）新挂 .pi/mcp.json，RECORD_RE 路由（账房>记录处>军情），career 三脚本
+  反向排除 anchor；②**修复 stdio DB 分叉**：steward/anchor 启动显式注入 STEWARD_DB/ANCHOR_DB
+  指 deploy/volumes 真库（默认 cwd 相对路径会写游离库，看板看不到，详记 ops.md §8）；
+  ③发现本地未推送 hotfix（bash-3.2 TRACE_ARGS 崩溃）→ 分支 fix/trace-args-bash32 +
+  agent-crew#16；④Langfuse 项目 career→personal-os（DB 改 + .env 同步，备份留
+  deploy/langfuse/.backups/）。
+- 验证：冒烟四问全绿（跑步/辞职冲动 24h 框架/查周/打卡反问）；修正后 impulse 与 workout
+  实测落真库；隐私红线 ✓（心绪类无 trace、运动类 trace=life、D4 unset 源码核验）；
+  22 容器全绿；gateway probe ok。
+- 遗留：①微信侧验证（体重/记一笔回归/点兵上课回归/心绪隐私）待用户；②agent-crew#16
+  待合并（run.sh/run-ops.sh 仍带 TRACE_ARGS bug）；③cron 未配。
 
 
 ## 202612141814 · agent 层上 mini 完成（军情处+作战处+ask()）+ 服务层发布
