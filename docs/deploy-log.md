@@ -10,10 +10,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612141814**（服务层+agent 层均已上线） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261214` |
-| os-hub | `13adfcb` |
-| agent-crew | `4a76a0f`（军情处 v1 + 作战处 v1 + ask() 晨报路由，已上 mini） |
+| 最后部署时间戳 | **202612161917**（langfuse-otel v2 接线升级；服务层 20261214 基线 + 观测栈/账房在跑） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261216` · 观测栈 `20261216` |
+| os-hub | `2c1a0f1` |
+| agent-crew | `80231e0`（军情处+作战处+讲武堂+账房+ask() 路由 + **langfuse v4 OTLP tracing**，已上 mini） |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
 | src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
 | 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
@@ -35,6 +35,18 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612161917 · langfuse-otel v2 接线升级（v4 OTLP 迁移 + 账房挂 trace）（发布单 202612161910）
+- 版本：os-hub `2c1a0f1`（PR #18/#19）/ agent-crew `80231e0`（PR #13）
+- 干了什么：pi tracing extension 从旧 `/api/public/ingestion` 迁到 v4 OTLP
+  （手拼 OTLP JSON 直发 `/api/public/otel/v1/traces`，仍零依赖 fire-and-forget）；
+  run-bills.sh 改为设 LANGFUSE_HOST 才挂 trace（D7：默认不观测），trace 名自动 `bills`。
+  launchctl 四变量（LANGFUSE_*/CAREER_ENV）沿用前单注入未动；栈零变更、openclaw.json 未动。
+- 验证：冒烟两问全绿且观测零污染；API 核验 name=bills 新 trace 含 GENERATION
+  glm-5.3-flash token 2091/382 + credi/steward 工具 span，name=intel 增至 14 条；
+  OTLP 端点无挂起（0.14s 401）；16 业务容器全绿，8901/8899 ok；gateway probe ok。
+- 遗留：①微信「点兵」回归（清单 2）待用户；②PR #16/#17（langfuse/bills 台账）尚未合并，
+  本条与它们在 deploy-log 同段，按 9→12→16→17→本 PR 顺序合并可减少冲突。
 
 
 ## 202612141814 · agent 层上 mini 完成（军情处+作战处+ask()）+ 服务层发布
