@@ -250,14 +250,19 @@ SOP（龙虾编排，两助理各答各的）：
 
 ## 8. 实施里程碑
 
-| 里程碑 | 内容 | 交付物 |
-|---|---|---|
-| **M1 记录类** | life.md 人设 + records skill + run-life.sh 双 MCP（me-life + me-mind）+ ask 路由扩词 + e2e | 「记运动/打卡/有点压力」能用 |
-| **M2 周复盘** | me-goals OpenSpec（check-ins 表 + KR source 键）+ life「周复盘」skill（纯取数）+ 龙虾 HEARTBEAT 编排 + 晨报生活段 + e2e | 周日 21:00 全自动周复盘 |
-| **M3 季度 OKR** | 定目标规程写进龙虾注入层 + 季度升级逻辑（龙虾侧 prompt，无代码） | 季末自动出调整建议稿 |
-| **M4 战机哨** | src-gigs 勘测 + 只读 MCP + 军情扩料 + e2e | 奏折含前线信号 |
+前置 M0 不写代码，其余按依赖排。功能件（Verify、巡检、事件表、打分）的定义见
+[loop-architecture.md](loop-architecture.md)，这里只排进度。
 
-依赖关系：M1 → M2（周复盘要生活段数据）；M2 → M3（季度吃 check-in 趋势）；M4 独立。
+| 里程碑 | 业务交付 | 功能件 | 设计稿 | 新增代码 |
+|---|---|---|---|---|
+| **M0 收口** | 9 个已部署 loop 转运行中 | — | 无 | 无：换智谱 key、配 4 条龙虾 cron、微信验证、合并回填 PR |
+| **M1 记录处** | 「记运动 / 称重 / 打卡 / 有点压力 / 想辞职」能用 | Verify 返工（两助理共用） | agent-crew `agents/shared/docs/verify.md`、`agents/life/docs/records-loop.md`（PR #14） | agent-crew |
+| **M2 周复盘** | 周日 21:00 全自动周复盘；晨报带生活段；点兵带 KR 缺口提示 | 最小事件表 + 巡检、纠正记成 Langfuse 打分 | 待写 | agent-crew + me-goals（check-in 表、KR 来源，走它自己的 OpenSpec） |
+| **M3 目标循环** | 随口定目标、季末出 OKR 调整稿 | — | 待写 | 几乎没有：龙虾注入层规程 |
+| **M4 战机哨** | 研报带商机信号 | — | 待写（先勘测 src-gigs） | src-gigs 只读 MCP + agent-crew |
+
+依赖关系：M0 不阻塞开发，但不做的话已部署的 loop 一直停在待验收。M1 → M2（周复盘要
+记录数据和生活供数）；M2 → M3（季度复盘吃 check-in 趋势）；M4 独立。
 
 ## 9. 决策点（过审时拍板，先给推荐）
 
