@@ -16,6 +16,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 ## 文档地图（动手前先读相关章节）
 
 - `docs/architecture.md`：整体架构（龙虾指挥 + 两个 pi 助理 + me-/src- 两层）、分层规则、Agent 设计、隐私边界
+- `docs/usage.md`：使用手册——口令表（晨报/点兵/复盘/备课/上课）、龙虾 cron 模板，日常怎么用看这里
 - `docs/ops.md`：**运维规范**——端口服务总表、Git 规矩（me-todo / src-feeds 禁止直接 push main）、环境变量登记、故障档案。任何服务操作 / 排障先查这里
 - `docs/deploy-mac-mini.md` + `deploy/`（compose、.env.example、bootstrap.sh、CLAUDE-mini.md / lobster-rules.md 注入层模板）：mac-mini 线上一键部署，运维窗口 AI 以它为准（手册+台账是 mini 唯一运维入口，ops.md §6 只立规矩）
 - `docs/roadmap.md`：路线图与待定问题

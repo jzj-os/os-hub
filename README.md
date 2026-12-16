@@ -14,6 +14,7 @@ bin/os up/down   # 按需起停（清单见 repos.yaml）
 
 ## 文档
 
+- [使用手册](docs/usage.md)：口令表（晨报/点兵/复盘/上课……）、龙虾 cron 模板——日常怎么用看这里
 - [运维规范](docs/ops.md)：端口服务总表、Git 规矩、环境变量、故障档案——任何服务操作先查这里
 - [架构说明](docs/architecture.md)：定位、整体架构、系统清单、分层规则、Agent 设计、隐私边界
 - [路线图](docs/roadmap.md)：分阶段计划与待定问题
