@@ -116,6 +116,23 @@ header { display: flex; flex-direction: column; gap: 14px; }
 .dept-head span { font-size: 12px; color: var(--muted); }
 .dept .row { grid-template-columns: minmax(84px, 110px) 1fr auto; }
 
+/* 按归属分三栏的 loop 卡片 */
+.owners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.owner { display: flex; flex-direction: column; gap: 12px; }
+.owner-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+.owner-head .lv { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.owner-head .who { font-size: 13px; color: var(--muted); }
+.owner.lob .owner-head { border-bottom-color: var(--lobster); }
+.owner.lob .owner-head .lv { color: var(--lobster); }
+.loop { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.loop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.loop-head h3 { font-size: 16px; }
+.loop .what { font-size: 14px; }
+.loop .cmds { display: flex; flex-wrap: wrap; gap: 4px; }
+.loop .meta { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.loop .meta b { color: var(--ink); font-weight: 500; }
+@media (max-width: 860px) { .owners { grid-template-columns: 1fr; } }
+
 /* 节律表 */
 .rhythm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
 .rcol { padding: 14px 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
@@ -131,7 +148,7 @@ header { display: flex; flex-direction: column; gap: 14px; }
 .kv .row { grid-template-columns: minmax(96px, 120px) 1fr auto; }
 
 /* 路线 */
-.road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .mstone { border: 1px dashed var(--planned); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .mstone .k { font-family: var(--font-mono); font-weight: 500; color: var(--lobster); }
 .mstone p { font-size: 14px; color: var(--muted); }
@@ -162,27 +179,15 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
   <header>
     <div class="eyebrow mono">PERSONAL OS · 2026-12-16</div>
     <h1>Personal OS 循环全景</h1>
-    <p class="lede">三层结构：龙虾把多个助理的结果拼起来（系统级）；每个助理有一个接任务、分派、回报的总循环（Agent 级）；每个「处」有自己的循环，对应你喊的口令（模块级）。</p>
+    <p class="lede">一共 8 个 loop：龙虾 3 个，负责把两个助理的结果拼起来；事业助理 3 个、生活助理 2 个，各管一件事。口令是 loop 的入口，一个 loop 可以有几个口令。</p>
     <div class="legend" id="legend"></div>
     <p class="legend-note">「已部署·待验收」指代码已在 mac-mini 上，但 cron 还没配，或微信验证还没做。</p>
   </header>
 
   <section class="section">
-    <div class="section-head"><h2>三层结构</h2></div>
-    <div class="layers">
-      <div class="band sys">
-        <div class="band-label"><span class="lv">系统级</span><span class="who">龙虾编排 · 跨助理 · 写 me-goals</span></div>
-        <div class="band-body"><div class="rows" id="sys"></div></div>
-      </div>
-      <div class="band">
-        <div class="band-label"><span class="lv">Agent 级</span><span class="who">每个助理的任务循环</span></div>
-        <div class="band-body"><div class="agents" id="agents"></div></div>
-      </div>
-      <div class="band">
-        <div class="band-label"><span class="lv">模块级</span><span class="who">各「处」的循环 · 一个口令一个</span></div>
-        <div class="band-body"><div class="modules" id="modules"></div></div>
-      </div>
-    </div>
+    <div class="section-head"><h2>8 个 loop</h2></div>
+    <div class="owners" id="owners"></div>
+    <p class="legend-note">两个助理各有一个任务循环：接任务，分到对应的 loop，执行，检查，回报。它是机制，不算在 8 个里。</p>
   </section>
 
   <section class="section">
@@ -207,7 +212,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
   <section class="section">
     <div class="section-head">
       <h2>规划路线</h2>
-      <p class="lede">按依赖排序。M1 到 M3 一条链，M4 独立。设计稿在 os-hub PR #21（docs/loops.md）。</p>
+      <p class="lede">M0 不写代码；M1 到 M3 一条链，M4 独立。</p>
     </div>
     <div class="road" id="road"></div>
   </section>
@@ -234,75 +239,39 @@ const row = r => `
     <div class="desc">${r.trig ? `<span class="trig">${r.trig}</span> · ` : ""}${r.note}</div>
   </div>`;
 
-const sys = [
-  { name: "晨报", cmd: "晨报", trig: "口令；cron 未配", st: "pending", note: "军情 + 作战两段已通；生活速览段待加（M2）" },
-  { name: "周复盘", cmd: "周复盘", trig: "周日 21:00", st: "planned", ms: "M2", note: "两圈取数 → 成文 → 五问落 me-mind → KR 对账，缺口时提议调目标或加待办 → 按压力定下周负荷" },
-  { name: "季度 OKR", trig: "季末那次周复盘", st: "planned", ms: "M3", note: "check-in 趋势 → 下季 OKR 草稿 → 你在看板批准" },
-  { name: "定目标", cmd: "定目标", trig: "闲聊或口令", st: "planned", ms: "M3", note: "读当前 OKR → 起草 → 提交审批 → 打快照。me-goals 审批队列已有，缺龙虾侧规程" },
-  { name: "审批提醒", trig: "周复盘结尾", st: "planned", ms: "M2", note: "汇总 me-todo 与 me-goals 里待你批的提议" },
-  { name: "派发", trig: "随时", st: "live", note: "龙虾经 ask() 把领域问题转给助理" }
-];
-
-const agents = [
-  { name: "事业助理 career", steps: [["接任务","live"],["路由到处","live"],["执行","live"],["自检","planned"],["回报","live"]],
-    note: "路由在 ask-server.mjs（晨报 > 作战 > 讲武堂 > 账房 > 军情）。自检这一步是设计里的 L0 任务循环，尚未实现。" },
-  { name: "生活助理 life", steps: [["接任务","pending"],["路由到处","pending"],["执行","pending"],["自检","planned"],["回报","pending"]],
-    note: "账房路由已随 PR #12 上 mini，微信侧验证待你触发。记录类上线后路由要扩词（M1）。" }
-];
-
-const modules = [
-  { group: "career 事业助理", depts: [
-    { name: "军情处", sub: "外面变了什么", loops: [
-      { name: "研报", trig: "每 30 分钟心跳", st: "live", note: "预设问题到期即研判，落 deputy 奏折" },
-      { name: "荐文", trig: "每日 12:30", st: "live", note: "挑近期好文章，去重复荐" },
-      { name: "即答", trig: "口令/默认", st: "live", note: "你问即答，落对话档" }
-    ]},
-    { name: "作战处", sub: "现在怎么赚钱", loops: [
-      { name: "点兵", cmd: "点兵", trig: "每日 08:30", st: "live", note: "今日作战清单；KR 缺口提示待加（M2）" },
-      { name: "复盘", cmd: "复盘", trig: "每日 21:45", st: "live", note: "日级对账与建议；周窗口供数待加（M2）" }
-    ]},
-    { name: "讲武堂", sub: "我自己变强", loops: [
-      { name: "备课", cmd: "备课", trig: "口令", st: "pending", note: "主题与大纲，全走审批；mini 未跑冒烟" },
-      { name: "上课", cmd: "上课", trig: "口令", st: "pending", note: "讲解 → 自评 → 小结直落；按设计无 cron" }
-    ]},
-    { name: "战机哨", sub: "前线可打目标", loops: [
-      { name: "商机信号", trig: "并入研报心跳", st: "planned", ms: "M4", note: "src-gigs 只读 MCP 先行，开工前勘测数据质量" }
-    ]}
+const owners = [
+  { key: "lob", name: "龙虾", who: "把两个助理的结果拼起来，管目标", loops: [
+    { name: "晨报", st: "pending", what: "每天一份：外面的变化、今天干什么、生活速览", cmds: ["晨报"], when: "每日 08:00", gap: "配 cron；生活速览段（M2）" },
+    { name: "周复盘", st: "planned", ms: "M2", what: "两个助理交数，KR 落后时提议加待办或调目标，按压力定下周负荷", cmds: ["周复盘"], when: "周日 21:00", gap: "全部" },
+    { name: "目标", st: "planned", ms: "M3", what: "定目标、季末调 OKR，你在看板批准", cmds: ["定目标"], when: "随时 + 季末", gap: "龙虾侧规程；me-goals 审批队列已有" }
   ]},
-  { group: "life 生活助理", depts: [
-    { name: "账房", sub: "钱花在哪", loops: [
-      { name: "记账日报", cmd: "记账日报", trig: "每日早，cron 未配", st: "pending", note: "昨日消费 + 确认分类 + 预算对比" },
-      { name: "周盘点", cmd: "周盘点", trig: "cron 未配", st: "pending", note: "上周花费 + 省钱方案" },
-      { name: "月账单", cmd: "月账单", trig: "cron 未配", st: "pending", note: "16 号起查上传 → 核验 → PDF" },
-      { name: "记一笔", cmd: "记一笔", trig: "口令", st: "pending", note: "随手账与预算" },
-      { name: "查账", cmd: "查账", trig: "口令", st: "pending", note: "信用卡与随手账分段答" }
-    ]},
-    { name: "记录处", sub: "身体与状态", loops: [
-      { name: "记录类", cmd: "记运动 / 打卡", trig: "口令", st: "planned", ms: "M1", note: "运动、饮食、称重、通勤、打卡、压力、冲动，直接落 me-life / me-mind" }
-    ]},
-    { name: "供数", sub: "只给龙虾，不成文", loops: [
-      { name: "生活速览", trig: "被晨报调用", st: "planned", ms: "M2", note: "昨日生活数字 + 压力等级" },
-      { name: "生活周报", trig: "被周复盘调用", st: "planned", ms: "M2", note: "本周各项汇总 + 环比信号" }
-    ]}
+  { key: "car", name: "事业助理", who: "外面、手上、自己", loops: [
+    { name: "军情", st: "live", what: "外面变了什么：研报、荐文、即答", cmds: ["直接问"], when: "研报每 30 分钟，荐文 12:30", gap: "战机哨（M4）：加接单与市场机会" },
+    { name: "作战", st: "live", what: "现在怎么赚钱：今日清单、晚间对账", cmds: ["点兵", "复盘"], when: "08:30、21:45", gap: "KR 缺口提示、给周复盘交数（M2）" },
+    { name: "讲武堂", st: "pending", what: "我自己变强：备课、上课", cmds: ["备课", "上课", "没懂"], when: "按需", gap: "mini 冒烟" }
+  ]},
+  { key: "lif", name: "生活助理", who: "钱、身体与状态", loops: [
+    { name: "账房", st: "pending", what: "钱花在哪：日报、周盘点、月账单、随手账、查账", cmds: ["记账日报", "周盘点", "月账单", "记一笔", "查账"], when: "日报每日早，周盘点周一，月账单 16–20 号", gap: "配 3 条 cron；微信验证" },
+    { name: "记录", st: "planned", ms: "M1", what: "身体与状态：运动、饮食、体重、打卡、压力、冲动", cmds: ["记运动", "称重", "打卡", "有点压力"], when: "随口说", gap: "设计稿待过审（agent-crew PR #14）" }
   ]}
 ];
 
 const rhythm = [
-  { h: "持续", items: [{ t: "每 30 分钟", n: "研报心跳", st: "live" }] },
+  { h: "持续", items: [{ t: "每 30 分钟", n: "军情 · 研报", st: "live" }] },
   { h: "每日", items: [
-    { t: "08:00 待配", n: "晨报", st: "pending" },
-    { t: "08:30", n: "点兵", st: "live" },
-    { t: "08:45 待配", n: "记账日报", st: "pending" },
-    { t: "12:30", n: "荐文", st: "live" },
-    { t: "21:45", n: "复盘", st: "live" }
+    { t: "08:00", n: "晨报", st: "pending" },
+    { t: "08:30", n: "作战 · 点兵", st: "live" },
+    { t: "早上待配", n: "账房 · 日报", st: "pending" },
+    { t: "12:30", n: "军情 · 荐文", st: "live" },
+    { t: "21:45", n: "作战 · 复盘", st: "live" }
   ]},
   { h: "每周", items: [
     { t: "周日 21:00", n: "周复盘", st: "planned", ms: "M2" },
-    { t: "周一 09:00", n: "周盘点", st: "pending" }
+    { t: "周一 09:00", n: "账房 · 周盘点", st: "pending" }
   ]},
   { h: "每月 · 每季", items: [
-    { t: "16–20 号", n: "月账单", st: "pending" },
-    { t: "季末", n: "季度 OKR", st: "planned", ms: "M3" }
+    { t: "16–20 号", n: "账房 · 月账单", st: "pending" },
+    { t: "季末", n: "目标 · 调 OKR", st: "planned", ms: "M3" }
   ]}
 ];
 
@@ -325,6 +294,7 @@ const infra = [
 ];
 
 const road = [
+  { k: "M0", t: "收口", p: "换智谱 key、配 4 条龙虾 cron、微信验证、合并回填 PR。不写代码", dep: "你来做" },
   { k: "M1", t: "记录类", p: "生活助理人设 + 记录 skill + 接 me-life / me-mind + 路由扩词 + e2e", dep: "无前置" },
   { k: "M2", t: "周复盘", p: "me-goals 加 check-in 与 KR 来源；生活供数；龙虾周复盘规程；晨报生活段；点兵缺口提示", dep: "依赖 M1" },
   { k: "M3", t: "目标循环", p: "龙虾定目标规程写进注入层；季度复盘升级逻辑", dep: "依赖 M2" },
@@ -332,21 +302,15 @@ const road = [
 ];
 
 const $ = id => document.getElementById(id);
-$("sys").innerHTML = sys.map(row).join("");
-$("agents").innerHTML = agents.map(a => `
-  <div class="agent">
-    <h3>${a.name}</h3>
-    <div class="chain">${a.steps.map(([s, st], i) =>
-      `${i ? '<span class="arrow">→</span>' : ""}<span class="step ${st}">${s}</span>`).join("")}</div>
-    <p class="agent-note">${a.note}</p>
-  </div>`).join("");
-$("modules").innerHTML = modules.map(g => `
-  <div class="mod-group">
-    <h3>${g.group}</h3>
-    ${g.depts.map(d => `
-      <div class="dept">
-        <div class="dept-head"><h3>${d.name}</h3><span>${d.sub}</span></div>
-        <div class="rows">${d.loops.map(row).join("")}</div>
+$("owners").innerHTML = owners.map(o => `
+  <div class="owner ${o.key}">
+    <div class="owner-head"><span class="lv">${o.name}</span><span class="who">${o.who}</span></div>
+    ${o.loops.map(l => `
+      <div class="loop">
+        <div class="loop-head"><h3>${l.name}</h3><span>${badge(l.st, l.ms)}</span></div>
+        <p class="what">${l.what}</p>
+        <div class="cmds">${l.cmds.map(c => `<span class="cmd">「${c}」</span>`).join("")}</div>
+        <div class="meta"><span><b>节律</b> ${l.when}</span><span><b>还差</b> ${l.gap}</span></div>
       </div>`).join("")}
   </div>`).join("");
 $("rhythm").innerHTML = rhythm.map(c => `
@@ -358,10 +322,9 @@ $("infra").innerHTML = infra.map(row).join("");
 $("road").innerHTML = road.map(m => `
   <div class="mstone"><span class="k">${m.k}</span><h3>${m.t}</h3><p>${m.p}</p><span class="dep">${m.dep}</span></div>`).join("");
 
-// 图例计数：三层全部循环（与 docs/loops.md §2 大表一致），不含数据层与横向件
-const agentLoops = [{ st: "live" }, { st: "pending" }];
-const all = [...sys, ...agentLoops, ...modules.flatMap(g => g.depts.flatMap(d => d.loops))];
+// 图例计数：8 个 loop（与 docs/loops.md §2 一致）
+const all = owners.flatMap(o => o.loops);
 const count = st => all.filter(l => l.st === st).length;
 $("legend").innerHTML = Object.keys(ST).map(st =>
-  `<span class="legend-item">${badge(st)}<b>${count(st)}</b> 个循环</span>`).join("");
+  `<span class="legend-item">${badge(st)}<b>${count(st)}</b> 个</span>`).join("");
 </script>
