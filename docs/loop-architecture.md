@@ -38,7 +38,7 @@ Langfuse：全部 loop 的 trace 与评测
 | 功能 | 落在哪 | 已有 | 缺口 |
 |---|---|---|---|
 | 入口 | 龙虾 | 微信指令、cron | 外部事件触发（如账单一上传就触发月账单，现在靠 16–20 号每天轮询） |
-| Goal Loop | 龙虾 + me-goals | me-goals 审批队列（propose → 我批准） | 定目标规程、周复盘目标对账、季度 OKR；「任务生成」= KR 缺口 → 向 me-todo 提议待办 |
+| Goal Loop | 龙虾 + me-goals | me-goals 审批队列（propose → 我批准） | 定目标规程、周复盘目标对账、月度 OKR；「任务生成」= KR 缺口 → 向 me-todo 提议待办 |
 | Task Loop | career、life 各一个（= loops.md 的 Agent 级） | Planning：口令路由到处 + 选 skill；Execution：pi 调 MCP 工具 | **Verify 与返工完全没有** |
 | Event Bus | agent 层（新增） | 无；现在全是同步 ask() + cron | 全部 |
 | Patrol Loop | 三方各一份 | 研报心跳、月账单轮询（零散） | 统一巡检：KR 落后、预算超支、冲动 24h 到期、数据管道健康 |
@@ -48,7 +48,7 @@ Langfuse：全部 loop 的 trace 与评测
 
 ## 3. Goal Loop
 
-细节见 loops.md §3（定目标、季度 OKR）与 §4.3 第 6 步（目标对账）。要点：
+细节见 loops.md §3（定目标、月度 OKR）与 §4.3 第 6 步（目标对账）。要点：
 
 - **目标**：me-goals 存 OKR 快照，写真源只走 propose，批准只有我
 - **拆解**：每条 KR 绑定数据来源（`source`），周复盘按来源取数写 check-in

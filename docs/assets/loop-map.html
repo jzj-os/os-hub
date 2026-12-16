@@ -243,7 +243,7 @@ const owners = [
   { key: "lob", name: "龙虾", who: "把两个助理的结果拼起来，管目标", loops: [
     { name: "晨报", st: "pending", what: "每天一份：外面的变化、今天干什么、生活速览", cmds: ["晨报"], when: "每日 08:00", gap: "配 cron；生活速览段（M2）" },
     { name: "周复盘", st: "planned", ms: "M2", what: "两个助理交数，KR 落后时提议加待办或调目标，按压力定下周负荷", cmds: ["周复盘"], when: "周日 21:00", gap: "全部" },
-    { name: "目标", st: "planned", ms: "M3", what: "定目标、季末调 OKR，你在看板批准", cmds: ["定目标"], when: "随时 + 季末", gap: "龙虾侧规程；me-goals 审批队列已有" }
+    { name: "目标", st: "planned", ms: "M3", what: "定目标、每月出下月 OKR，你在看板批准", cmds: ["定目标"], when: "随时 + 月末", gap: "龙虾侧规程；me-goals 审批队列已有" }
   ]},
   { key: "car", name: "事业助理", who: "外面、手上、自己", loops: [
     { name: "军情", st: "live", what: "外面变了什么：研报、荐文、即答", cmds: ["直接问"], when: "研报每 30 分钟，荐文 12:30", gap: "战机哨（M4）：加接单与市场机会" },
@@ -269,9 +269,9 @@ const rhythm = [
     { t: "周日 21:00", n: "周复盘", st: "planned", ms: "M2" },
     { t: "周一 09:00", n: "账房 · 周盘点", st: "pending" }
   ]},
-  { h: "每月 · 每季", items: [
+  { h: "每月", items: [
     { t: "16–20 号", n: "账房 · 月账单", st: "pending" },
-    { t: "季末", n: "目标 · 调 OKR", st: "planned", ms: "M3" }
+    { t: "月末周日", n: "目标 · 下月 OKR", st: "planned", ms: "M3" }
   ]}
 ];
 
@@ -297,7 +297,7 @@ const road = [
   { k: "M0", t: "收口", p: "换智谱 key、配 4 条龙虾 cron、微信验证、合并回填 PR。不写代码", dep: "你来做" },
   { k: "M1", t: "记录类", p: "生活助理人设 + 记录 skill + 接 me-life / me-mind + 路由扩词 + e2e", dep: "无前置" },
   { k: "M2", t: "周复盘", p: "me-goals 加 check-in 与 KR 来源；生活供数；龙虾周复盘规程；晨报生活段；点兵缺口提示", dep: "依赖 M1" },
-  { k: "M3", t: "目标循环", p: "龙虾定目标规程写进注入层；季度复盘升级逻辑", dep: "依赖 M2" },
+  { k: "M3", t: "目标循环", p: "龙虾定目标规程写进注入层；月度复盘升级逻辑", dep: "依赖 M2" },
   { k: "M4", t: "战机哨", p: "src-gigs 勘测 + 只读 MCP + 研报扩料源 + e2e", dep: "独立" }
 ];
 
