@@ -15,6 +15,7 @@
 | os-hub | `14dd4b9` |
 | agent-crew | `868635f`（军情处+作战处+讲武堂+账房+**记录处**+ask() 路由 + v4 OTLP tracing，已上 mini） |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
+| 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | Langfuse 项目 | **personal-os**（2026-12-17 由 career 更名，org-personal-os / proj-career 不变） |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
 | src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
@@ -38,40 +39,44 @@
 
 ## 历史条目（新在上）
 
+
 ## 202612170033 · 记录处（生活助理 M1）上 mini + Langfuse 项目更名 personal-os（发布单 202612170016）
-- 版本：os-hub `14dd4b9`（PR #21/#22）/ agent-crew `868635f`（PR #15）/ me-mind `7e80402`
-- 干了什么：①记录处上线：run-life.sh 统一入口（账房 5 skill + life-records），anchor
-  （me-mind stdio）新挂 .pi/mcp.json，RECORD_RE 路由（账房>记录处>军情），career 三脚本
-  反向排除 anchor；②**修复 stdio DB 分叉**：steward/anchor 启动显式注入 STEWARD_DB/ANCHOR_DB
-  指 deploy/volumes 真库（默认 cwd 相对路径会写游离库，看板看不到，详记 ops.md §8）；
-  ③发现本地未推送 hotfix（bash-3.2 TRACE_ARGS 崩溃）→ 分支 fix/trace-args-bash32 +
-  agent-crew#16；④Langfuse 项目 career→personal-os（DB 改 + .env 同步，备份留
-  deploy/langfuse/.backups/）。
-- 验证：冒烟四问全绿（跑步/辞职冲动 24h 框架/查周/打卡反问）；修正后 impulse 与 workout
-  实测落真库；隐私红线 ✓（心绪类无 trace、运动类 trace=life、D4 unset 源码核验）；
-  22 容器全绿；gateway probe ok。
-- 遗留：①微信侧验证（体重/记一笔回归/点兵上课回归/心绪隐私）待用户；②agent-crew#16
-  待合并（run.sh/run-ops.sh 仍带 TRACE_ARGS bug）；③cron 未配。
+-
+
+
+## 202612161917 · langfuse-otel v2 接线升级（发布单 202612161910-langfuse-otel）
+- 版本：agent-crew `80231e0`（PR #13）/ os-hub `2c1a0f1`（发布单 + PR #18 INIT ID）
+- 干了什么：pi tracing extension 迁移 v4 OTLP（`POST /api/public/otel/v1/traces`，v4
+  events_only 模式拒收旧版 ingestion 载荷）；账房（life agent）按需挂载 trace
+  （LANGFUSE_HOST 存在才挂，CAREER_LOOP=bills）。
+- 验证：langfuse 6/6 healthy + v4.99.0；冒烟两问全绿且观测零污染（intel 军情报告 +
+  bills 查账均正常出文）；gateway bootout→probe ok→bootstrap，中断 <1 分钟。
+  （本条 2026-12-17 开发侧补记，据发布单执行结果——执行者当时只更了快照未记账。）
+
+
+## 202612161501 · 账房（生活助理记账）上 mini（发布单 202612161252-bills）
+-
+
+
+## 202612161348 · 202612160038-langfuse 观测栈上线（pi + 龙虾双埋点）
+-
+
+
+## 202612160040 · 配置窗口：CLAUDE-mini 上机 + 龙虾硬规矩注入 + 台账补账
+-
+
+
+## 202612160035 · 注入层落地：CLAUDE-mini 上机 + 龙虾 SOUL 硬规矩
+-
+
+
+## 202612152332 · 202612152053-dojo 讲武堂上线
+-
 
 
 ## 202612141814 · agent 层上 mini 完成（军情处+作战处+ask()）+ 服务层发布
-- 版本：os-hub `13adfcb` / agent-crew `4a76a0f` / src-feeds（#27/#29/#30 合并）/ src-we-mp-rss #1 / me-todo #33
-- 干了什么：①agent 层落 mini：pi v1.10.0 二进制（GitHub release，ghfast.top 镜像）、trust.json、
-  .pi/mcp.json（deputy/curator HTTP）、模型统一 zhipu/glm-5.3-flash（anthropic 兼容端点，
-  ANTHROPIC_AUTH_TOKEN 经 launchctl setenv + 龙虾 gateway env file 注入）；②军情处心跳
-  launchd（com.jzj.intel-heartbeat，30 分钟）上线并实测；③ask() MCP career-ask 挂龙虾
-  （stdio，doctor probe ok）；④龙虾 OpenClaw 升级 2026.9.4→2026.12.10（Node 26.8.2→26.15.0，
-  微信插件 2.4.9→2.4.10，飞书插件重装修复）；⑤服务层发布：6 PR 合并（os-hub#3、src-feeds
-  #27/#29/#30、src-we-mp-rss#1、me-todo#33），11 镜像从 main 重建，override 精简到只剩 postgres。
-- 新功能/变更（交接必读）：**agent-crew mini 与开发机对齐**（作战处 run-ops.sh 上线，ask-server
-  路由晨报）；mini models.json 形态 = zhipu provider + `$ANTHROPIC_AUTH_TOKEN`（与开发机一致，
-  旧 glm/openai 形态已备份 models.json.bak-glm-20261214）；检索索引重建出进程
-  （SEARCH_PREVIEW_CHARS=1500），索引 53365 docs 持久化在 deploy/volumes/src-feeds/search_index/；
-  判定积压 1 万+ 自动消化中（~99% 成功）。
-- 验证：E2E E1-E7 全绿（E5/E6 已适配容器化）；run.sh/run-ops.sh「模型连通」冒烟通过；
-  pi mcp list deputy 11/curator 12 tools connected；ask() doctor probe ok；全容器 healthy。
-- 遗留：①MySQL 备份 cron 未建；②作战处 cron 入口（早点兵/晚复盘）未配 launchd——按 §11.5
-  正式方案走龙虾 cron；③§11.4 预设问题待用户在 deputy 看板添加。
+-
+
 
 <!-- 模板：
 ## 202612141808 · <一句话主题>
