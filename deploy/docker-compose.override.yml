@@ -1,0 +1,24 @@
+# 本机（mac-mini）局部扩展：原机没有 Postgres，src-gigs 的 order_scout 库由
+# postgres 容器提供（数据 bind mount 到 ~/data/postgres，宿主机可见）。
+# 其余历史修正（build context、HOSTNAME、健康检查、src-bills-mcp HTTP、
+# worker env 等）已全部进主 compose（os-hub PR #3，2026-12-14 合并），不再在此重复。
+# 基建数据库（jzj-mysql、delta-server-db）不在此管理，保持宿主机现状。
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: jzj-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: order_scout
+      POSTGRES_USER: order_scout
+      POSTGRES_PASSWORD: ${SRC_GIGS_PG_PASSWORD:?请在 .env 里配置 SRC_GIGS_PG_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - /Users/jiangzhijian/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U order_scout -d order_scout"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

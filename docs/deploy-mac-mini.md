@@ -266,7 +266,7 @@ trace 落在 mini 本机的 Langfuse UI（`http://<mini-ip>:3000`）。
 | 来源 | 埋点方式 | 落点 |
 |---|---|---|
 | 龙虾（OpenClaw） | 原生 `diagnostics-otel` 插件（OTLP/HTTP），openclaw.json 配置 | Langfuse `/api/public/otel/v1/traces`（Basic auth） |
-| 事业助理（pi） | agent-crew `extensions/langfuse-trace.ts`（零依赖 extension，run 脚本检测到 `LANGFUSE_HOST` 才挂载，fire-and-forget 不影响业务） | Langfuse `/api/public/ingestion`（trace + generation + tool span；loop=intel/ops 标注） |
+| 两个助理（pi） | agent-crew `agents/shared/extensions/langfuse-trace.ts`（零依赖 extension，run 脚本检测到 `LANGFUSE_HOST` 才挂载，fire-and-forget 不影响业务） | Langfuse `/api/public/otel/v1/traces`（OTLP；trace 名 intel/ops/dojo/bills。v4 起旧 `/api/public/ingestion` 只收 score，见发布单 202612161910-langfuse-otel） |
 | e2e | 不接（无 LANGFUSE_HOST 即零变化）；接线本身有独立冒烟 `e2e/run-langfuse-smoke.sh`（mock 端点，7 断言） | — |
 
 **部署物**：`deploy/langfuse/`（compose + .env.example）。6 容器：web(3000)、worker、
