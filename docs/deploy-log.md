@@ -10,10 +10,11 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612141814**（服务层+agent 层均已上线） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261214` |
-| os-hub | `6ab360c`（+PR#9 dojo-loops-v1、PR#11 docs reorg） |
-| agent-crew | `79e6097`（+讲武堂 v1 dojo loops，已 pull 到 mini，loop 未上线） |
+| 最后部署时间戳 | **202612161501**（账房上 mini；服务层 20261214 基线 + langfuse 观测栈在跑） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261216` · 观测栈 `20261216` |
+| os-hub | `43aa361` |
+| agent-crew | `f1bce09`（军情处+作战处+讲武堂+**账房**+ask() 路由，已上 mini） |
+| 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
 | src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
 | 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
@@ -36,6 +37,20 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612161501 · 账房（生活助理记账）上 mini（发布单 202612161252-bills）
+- 版本：os-hub `43aa361` / agent-crew `f1bce09`（agent-crew#12 账房 v1，e2e L1–L13 全绿）
+- 干了什么：按发布单执行。agent-crew 拉新（本地未提交 tweak 先 stash 留档）；.pi/mcp.json
+  加 steward（stdio uv）+ credi；冒烟两问全绿；career 三 run 脚本反向排除核验；gateway 重启 +
+  doctor probe ok。三处本机适配：①steward finance 后端注入 STEWARD_CREDI_URL=9005（默认
+  stdio 拉本地 src-bills 会因无 node_modules 即死）；②credi 用 HTTP 9005 替代发布单的 stdio
+  （mini 上 src-bills 本就容器化，11 工具实测一致）；③BILLS_API_BASE 经 gateway env wrapper
+  指 8913（脚本默认 3000 是开发机口径）。src-bills/.env 已补（容器 env 提取，600 权限）。
+- 验证：「查账」回真实账期口径（招行 0094 新账期 0 元）；「记一笔」回「已记」且 steward.db
+  events id=1 落库；22 容器全绿，8913/8901 均 200。月报 PDF 走系统 Chrome（playwright 未装）。
+- 遗留：①微信侧三项（查账/点兵回归/记一笔+看板）待用户触发；②cron 三条（日报/周盘点/月账单）
+  未配；③stash@{0} 本地 tweak 待定夺；④执行中途 Docker Desktop 第二次整体退出（已重启恢复，
+  记 ops.md §8，VM 内存 12GB 待调）。
 
 
 ## 202612160040 · 配置窗口：CLAUDE-mini 上机 + 龙虾硬规矩注入 + 台账补账
