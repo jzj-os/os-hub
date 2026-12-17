@@ -10,10 +10,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612161501**（账房上 mini；服务层 20261214 基线 + langfuse 观测栈在跑） |
+| 最后部署时间戳 | **202612161917**（langfuse-otel v2 接线升级；服务层 20261214 基线 + 观测栈/账房在跑） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261216` · 观测栈 `20261216` |
-| os-hub | `43aa361` |
-| agent-crew | `f1bce09`（军情处+作战处+讲武堂+**账房**+ask() 路由，已上 mini） |
+| os-hub | `2c1a0f1` |
+| agent-crew | `80231e0`（军情处+作战处+讲武堂+账房+ask() 路由 + **langfuse v4 OTLP tracing**，已上 mini） |
 | 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
 | src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
@@ -38,46 +38,11 @@
 
 ## 历史条目（新在上）
 
-## 202612161501 · 账房（生活助理记账）上 mini（发布单 202612161252-bills）
-- 版本：os-hub `43aa361` / agent-crew `f1bce09`（agent-crew#12 账房 v1，e2e L1–L13 全绿）
-- 干了什么：按发布单执行。agent-crew 拉新（本地未提交 tweak 先 stash 留档）；.pi/mcp.json
-  加 steward（stdio uv）+ credi；冒烟两问全绿；career 三 run 脚本反向排除核验；gateway 重启 +
-  doctor probe ok。三处本机适配：①steward finance 后端注入 STEWARD_CREDI_URL=9005（默认
-  stdio 拉本地 src-bills 会因无 node_modules 即死）；②credi 用 HTTP 9005 替代发布单的 stdio
-  （mini 上 src-bills 本就容器化，11 工具实测一致）；③BILLS_API_BASE 经 gateway env wrapper
-  指 8913（脚本默认 3000 是开发机口径）。src-bills/.env 已补（容器 env 提取，600 权限）。
-- 验证：「查账」回真实账期口径（招行 0094 新账期 0 元）；「记一笔」回「已记」且 steward.db
-  events id=1 落库；22 容器全绿，8913/8901 均 200。月报 PDF 走系统 Chrome（playwright 未装）。
-- 遗留：①微信侧三项（查账/点兵回归/记一笔+看板）待用户触发；②cron 三条（日报/周盘点/月账单）
-  未配；③stash@{0} 本地 tweak 待定夺；④执行中途 Docker Desktop 第二次整体退出（已重启恢复，
-  记 ops.md §8，VM 内存 12GB 待调）。
-
-
-## 202612160040 · 配置窗口：CLAUDE-mini 上机 + 龙虾硬规矩注入 + 台账补账
-- 版本：os-hub `6ab360c` / agent-crew `79e6097`
-- 干了什么：①`deploy/CLAUDE-mini.md` 安装为 `~/.claude/CLAUDE.md`（mini 此前无全局 CLAUDE.md，按模板直接落）；②`deploy/lobster-rules.md` 四条硬规矩注入龙虾 SOUL（发现 SOUL 已有同名段落「2026-12-16 注入」，核对与真源一致后回填验证）；③台账补账：os-hub/agent-crew HEAD 前进至 PR#9（dojo-loops-v1）/PR#11（docs reorg）合并态，此前未记账；④作战处/荐文 cron 三连上线（点兵 08:30/荐文 12:30/复盘 21:45，12-14 晚创建，见前条遗留②的正式落地）。
-- 验证：龙虾当场复述硬规矩第 1 条（数据不出家门）✓；CLAUDE-mini 内容与仓库真源一致 ✓；cron 三任务 delivery/时区配置核对通过（announce→openclaw-weixin，Asia/Shanghai）✓。
-- 遗留：①讲武堂 dojo loops 已随 agent-crew 同步 mini，未跑冒烟、未排 cron；②src-feeds 采集管道指向空库 feed_curator（语料在 feed_curator_v2，54,034 docs/39 pipes 实测在库），①快修/②完整迁口径等用户拍板；③MySQL 备份 cron 仍未建（沿 202612141814 条遗留）。
-
-## 202612160035 · 注入层落地：CLAUDE-mini 上机 + 龙虾 SOUL 硬规矩
-- 版本：os-hub `6ab360c`（PR #11 注入层文件）/ agent-crew `79e6097`（无变化）
-- 干了什么：①`os-hub/deploy/CLAUDE-mini.md` 并入 `~/.claude/CLAUDE.md`（原不存在，按模板
-  副本形态落，含真源说明）；②`os-hub/deploy/lobster-rules.md` 4 条硬规矩追加进龙虾
-  `~/.openclaw/workspace/SOUL.md`（原文件备份 SOUL.md.bak-20261216）。
-- 新功能/变更：mini 运维 AI 与龙虾现在都受同一套规矩约束（数据不出家门/读规范/发布单/口令）。
-- 验证：经 gateway `openclaw agent` 考题实测——龙虾正确复述 4 条及第 3 条全文；SOUL 追加段落
-  已确认落盘。
-- 遗留：无。
-
-## 202612152332 · 202612152053-dojo 讲武堂上线
-- 版本：agent-crew `79e6097`（PR #9）/ os-hub `2912ed0`（发布单机制 §13 + §12 + 发布单回填）
-- 干了什么：讲武堂（学习）第三处上线——备课/授课两 loop + 语料预算闸；ask() 路由升级三处
-  （晨报 > 作战 > 讲武堂 > 军情默认）；career-ask 重连（doctor probe ok）。
-- 新功能/变更：微信新增「今天上课/想学 X/出大纲/懂了」学习玩法；**红线：自评走门禁，
-  用户未亲口确认不得出现 learned 提议**。发现 mini deputy 已有 4 个学习主题（开发机侧建），
-  冒烟直接进选课形态（发布单假设 mini 数据为空，偏差已回填发布单）。
-- 验证：③ 冒烟通过；④ probe ok；⑤ 微信五步待用户；e2e run-dojo.sh 未跑（可选）。
-- 遗留：⑤ 用户微信五步验证；⑥ e2e 可选补跑； deputies 学习数据以 deputy 为真源保留。
+| 最后部署时间戳 | **202612161917**（langfuse-otel v2 接线升级；服务层 20261214 基线 + 观测栈/账房在跑） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261216` · 观测栈 `20261216` |
+| os-hub | `2c1a0f1` |
+| agent-crew | `80231e0`（军情处+作战处+讲武堂+账房+ask() 路由 + **langfuse v4 OTLP tracing**，已上 mini） |
+| 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 
 ## 202612141814 · agent 层上 mini 完成（军情处+作战处+ask()）+ 服务层发布
 - 版本：os-hub `13adfcb` / agent-crew `4a76a0f` / src-feeds（#27/#29/#30 合并）/ src-we-mp-rss #1 / me-todo #33
