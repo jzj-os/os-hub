@@ -63,8 +63,27 @@ launchctl kickstart -k gui/$(id -u)/ai.openclaw.gateway
 
 ## 执行结果（执行者回填）
 
-- [ ] 合并顺序核对通过（两仓 4 个 PR 在 main）
-- [ ] ①–⑥ 完成（gateway 只重启了一次）
-- [ ] 两单验证清单并集全过
-- [ ] 台账两条历史 + 快照更新（记录处快照之后追加）
-- 执行时间戳 / 各仓库 HEAD：
+**202612171106 · mac-mini 运维窗口 AI · 上线完成，零偏差**
+
+- [x] 合并顺序核对：agent-crew #15→#17→#18→#16 全 MERGED（pull 后 HEAD=`69401f4`，
+  顶部即 #16 bash 修复）；os-hub #21/#22/#24/#25 及 #9–#23 回填全在 main。
+- [x] ①–⑥ 完成：**git pull 一次、gateway 重启一次**（bootout→离线 probe ok→bootstrap，
+  中断 <1 分钟）。
+- [x] 两单验证清单并集：agent 层等价冒烟全过——「记账日报」闸静默+落档+正常日报；
+  巡检脚本直跑「巡检无事」；ask() stdio 直调「巡检」秒回、【巡检 · 日期】prose 正确；
+  ask() stdio 直调「查账」→ events.db 落 `task_done`（`route=bills exit=0 ms=31219`），
+  **summary 无任务原文**（隐私清单 4 ✓）；verify-failed.jsonl 不存在 ✓；
+  FAULT_ARCHIVE 未设 ✓（fault-hook-off）。微信侧项（巡检口令/周盘点/称重回归/点兵上课回归/
+  冲动 24h 观察）待用户触发。
+- [x] 台账两条历史 + 快照更新 ✓（见 deploy-log 202612171106）。
+
+**已知坑命中：** ①mini 上 patrol 按缺省路径读 `me-*/data/*.db`（真库在 deploy/volumes），
+anchor/steward 两项检查**静默跳过**——按单子「不要改库路径」，此为设计缺口**报回开发者**：
+patrol 宜支持 EVENT_BUS_DB 同款的 env 覆盖（如 PATROL_ANCHOR_DB/PATROL_STEWARD_DB）或读
+容器同款 env。②巡检路由按设计不写 task_done 事件（提前返回），events 首条由真实 agent 路由产生。
+
+**两单前置片段勘误：** verify 单的 `node --experimental-strip-types` 检查在 mini node 26
+可直接 import（已过 gate-ts-ok）；bus 单的 `bash -n ask-server.mjs` 是笔误（.mjs 非 bash），
+以 `node --check` 等价通过。
+
+- 执行时间戳：202612171106 ｜ agent-crew `69401f4`（#16/#17/#18）｜ os-hub `78c9e9f`（#24/#25/#26）

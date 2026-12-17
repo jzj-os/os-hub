@@ -10,10 +10,12 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612170033**（记录处上 mini + langfuse 项目更名 personal-os） |
+| 最后部署时间戳 | **202612171106**（Verify 闸 + 事件总线/巡检批量上 mini） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261217` · 观测栈 `20261216` |
-| os-hub | `14dd4b9` |
-| agent-crew | `868635f`（军情处+作战处+讲武堂+账房+**记录处**+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| os-hub | `78c9e9f` |
+| agent-crew | `69401f4`（军情处+作战处+讲武堂+账房+记录处+**Verify 闸**+**事件总线/巡检**+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
+| 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
 | 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | Langfuse 项目 | **personal-os**（2026-12-17 由 career 更名，org-personal-os / proj-career 不变） |
@@ -38,6 +40,27 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612171106 · Verify 验收返工闸上 mini（发布单 202612170104，批量执行）
+- 版本：os-hub `78c9e9f`（PR #24/#26）/ agent-crew `69401f4`（PR #17 + #16 随批修复）
+- 干了什么：账房三 skill（daily/weekly/monthly）挂 verify-gate.ts 机械验收——缺落档/缺取数
+  注入隐藏消息返工一次，再不过如实交代并追加 verify-failed.jsonl（不含业务数据）；
+  FAULT_ARCHIVE 故障钩子确认未设（生产永不生效）。
+- 验证：「记账日报」闸静默+正常日报+落档；verify-failed.jsonl 不存在；闸只对 life 生效
+  （career 无 verify 字段不挂，行为零变化）。
+- 遗留：微信侧（周盘点/称重回归）待用户；jsonl 观察项（出现事件=loop 反复漏步骤）。
+
+## 202612171106 · 事件总线 + 巡检上 mini（发布单 202612170754，批量执行）
+- 版本：os-hub `78c9e9f`（PR #25/#26）/ agent-crew `69401f4`（PR #18）
+- 干了什么：ask 全量记 task_done/task_failed 到 agent-crew/data/events.db（node:sqlite，
+  毫秒级；summary 只含 route/exit/耗时，无任务原文）；「巡检」口令新路由——纯脚本查总线与
+  本地库，不进 LLM 秒回；verify jsonl 扫描转事件。
+- 验证：巡检脚本+ask() stdio 直调均「巡检无事」秒回；「查账」实跑落 task_done
+  route=bills exit=0 且 summary 无原文抽查通过；22 容器全绿；gateway probe ok。
+- 遗留：①**patrol 的 anchor/steward 检查项在 mini 静默跳过**（缺省路径 vs deploy/volumes
+  真库，按单子未改，报开发者：patrol 宜加 env 覆盖）；②巡检 cron 待用户配置（建议每天
+  ask("巡检") 一次）；③微信侧全量验证待用户。
+
 
 
 ## 202612170033 · 记录处（生活助理 M1）上 mini + Langfuse 项目更名 personal-os（发布单 202612170016）
