@@ -14,9 +14,11 @@
 | 部署版本 | 服务层 `20261214` · agent 层 `20261216` · 观测栈 `20261216` |
 | os-hub | `2c1a0f1` |
 | agent-crew | `80231e0`（军情处+作战处+讲武堂+账房+ask() 路由 + **langfuse v4 OTLP tracing**，已上 mini） |
+| 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
 | src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
 | 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
+| 注入层 | `~/.claude/CLAUDE.md`（CLAUDE-mini 副本）+ 龙虾 SOUL.md 硬规矩 4 条（20261216 验证通过） |
 
 ## 记账规矩（所有 AI 操作者必读）
 
@@ -36,18 +38,11 @@
 
 ## 历史条目（新在上）
 
-## 202612161917 · langfuse-otel v2 接线升级（v4 OTLP 迁移 + 账房挂 trace）（发布单 202612161910）
-- 版本：os-hub `2c1a0f1`（PR #18/#19）/ agent-crew `80231e0`（PR #13）
-- 干了什么：pi tracing extension 从旧 `/api/public/ingestion` 迁到 v4 OTLP
-  （手拼 OTLP JSON 直发 `/api/public/otel/v1/traces`，仍零依赖 fire-and-forget）；
-  run-bills.sh 改为设 LANGFUSE_HOST 才挂 trace（D7：默认不观测），trace 名自动 `bills`。
-  launchctl 四变量（LANGFUSE_*/CAREER_ENV）沿用前单注入未动；栈零变更、openclaw.json 未动。
-- 验证：冒烟两问全绿且观测零污染；API 核验 name=bills 新 trace 含 GENERATION
-  glm-5.3-flash token 2091/382 + credi/steward 工具 span，name=intel 增至 14 条；
-  OTLP 端点无挂起（0.14s 401）；16 业务容器全绿，8901/8899 ok；gateway probe ok。
-- 遗留：①微信「点兵」回归（清单 2）待用户；②PR #16/#17（langfuse/bills 台账）尚未合并，
-  本条与它们在 deploy-log 同段，按 9→12→16→17→本 PR 顺序合并可减少冲突。
-
+| 最后部署时间戳 | **202612161917**（langfuse-otel v2 接线升级；服务层 20261214 基线 + 观测栈/账房在跑） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261216` · 观测栈 `20261216` |
+| os-hub | `2c1a0f1` |
+| agent-crew | `80231e0`（军情处+作战处+讲武堂+账房+ask() 路由 + **langfuse v4 OTLP tracing**，已上 mini） |
+| 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 
 ## 202612141814 · agent 层上 mini 完成（军情处+作战处+ask()）+ 服务层发布
 - 版本：os-hub `13adfcb` / agent-crew `4a76a0f` / src-feeds（#27/#29/#30 合并）/ src-we-mp-rss #1 / me-todo #33
@@ -67,6 +62,19 @@
   pi mcp list deputy 11/curator 12 tools connected；ask() doctor probe ok；全容器 healthy。
 - 遗留：①MySQL 备份 cron 未建；②作战处 cron 入口（早点兵/晚复盘）未配 launchd——按 §11.5
   正式方案走龙虾 cron；③§11.4 预设问题待用户在 deputy 看板添加。
+
+
+## 202612161348 · 202612160038-langfuse 观测栈上线（pi + 龙虾双埋点）
+- 版本：os-hub `4a08bb8`（PR #13 + 本次 compose 修正）/ agent-crew `2fc1da9`（PR #10 tracing extension）
+- 干了什么：Langfuse v4 自托管栈 6 容器上线；事业助理经 LANGFUSE_* env 走 ingestion 链路
+  （traces 表见 name=intel）；龙虾经 diagnostics-otel 插件走 OTLP（见 openclaw.diagnostic.phase）；
+  openclaw 升 2026.12.12；php-fpm（brew 服务，已停用确认）让出 9000。
+- 新功能/变更（交接必读）：UI http://192.168.0.104:3000（账号 jzj@local.local，密码在
+  deploy/langfuse/.env）；迁移桥 LANGFUSE_MIGRATION_V4_WRITE_MODE=dual（agent-crew 改 OTLP 后摘）；
+  init key 五变量必须 compose 显式透传；**Docker Desktop 代理事故与镜像多源方案见发布单执行结果**。
+- 验证：清单 1/2/4 全过；3 待用户微信「点兵」看 ops trace。
+- 遗留：①验证 3 待用户；②Docker VM 内存 8GB 偏小（曾崩溃一次），建议调 12GB；③迁移桥待摘；
+  ④e2e/run-dojo 可选补跑（上单遗留）。
 
 <!-- 模板：
 ## 202612141808 · <一句话主题>
