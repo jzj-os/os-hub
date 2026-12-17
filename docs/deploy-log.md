@@ -10,10 +10,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612171106**（Verify 闸 + 事件总线/巡检批量上 mini） |
+| 最后部署时间戳 | **202612180043**（巡检库路径修复补丁 patrol-d6-hotfix） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261217` · 观测栈 `20261216` |
-| os-hub | `78c9e9f` |
-| agent-crew | `69401f4`（军情处+作战处+讲武堂+账房+记录处+**Verify 闸**+**事件总线/巡检**+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| os-hub | `18f88ed` |
+| agent-crew | `3a02b02`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检（**库路径已锚 volumes**）+ask() 路由 + v4 OTLP tracing，已上 mini） |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
@@ -40,6 +40,20 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612180043 · 巡检库路径修复补丁（patrol-d6-hotfix，发布单 202612171123）
+- 版本：os-hub `18f88ed`（PR #28/#29/#30）/ agent-crew `3a02b02`（PR #19：patrol 库路径
+  deploy/volumes 自动探测 + ANCHOR_DB/STEWARD_DB env 覆盖）
+- 干了什么：按补丁单做「证真」验证——种探针（冲动到期 / 预算超支）看巡检报不报。
+  **首测抓到环境暗雷**：残留的空游离库 me-mind/data/anchor.db（记录处冒烟产物）按 D6
+  「兄弟优先」顺序 shadowing 真库 → patrol 静默跳过。确认空壳后删除，重测全过。
+  详细复盘记 ops.md §8 + 发布单回填「额外发现」。
+- 验证：A=ask() 巡检 1.2s 秒回；B1=冲动提醒出现且原文零泄漏；B2=预算已用 200% 提醒出现；
+  B3=清理后恢复「巡检无事」；C1 日报正常闸静默；C2 三连巡检不重复；C3 CLI 0.15s 与
+  ask 版一致。探针清理 count 双查 = 0。
+- 遗留：①微信真机复点「巡检」一条（同代码路径，属最终确认）；②报开发者：resolveDb
+  建议 volumes 优先或非空校验（游离文件会静默遮蔽真库）；③巡检 cron 仍待用户配置。
+
 
 ## 202612171106 · Verify 验收返工闸上 mini（发布单 202612170104，批量执行）
 - 版本：os-hub `78c9e9f`（PR #24/#26）/ agent-crew `69401f4`（PR #17 + #16 随批修复）
