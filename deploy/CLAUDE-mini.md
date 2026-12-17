@@ -15,6 +15,11 @@
 
 - **数据不出家门**：DB 数据、`.env`、API key、me-mind 内容不出本机，不进 git、不发外部服务。
 - **Git**：mini 上只 pull 不 push；改动一律分支 + PR，由用户在开发机侧合并。
+- **发布只从 main**（2026-12-17 全局规矩）：部署的源只能是各仓库已合并进 main 的 HEAD——
+  部署前 `git fetch` 并核对本地 HEAD == `origin/main`；**禁止从 feature 分支部署、
+  禁止拿本地游离改动 / stash / 未合并 commit 上线**。发现游离改动：先分支 + PR
+  合并进 main（在开发机侧），再部署；紧急先斩后奏的，事后补 PR 并在台账注明。
+  口径细则见 `docs/ops.md` §4。
 - **禁止**：不做开发实验；不直接改 DB 数据（除非有明确指令并先备份）；不动 me-mind 的 DB 原文；不用 `bin/os`（那是开发机工具）。
 - **先看再动**：stop/restart、DB 写操作、reset 之前先确认现状并说明要做什么。
 - **改动留痕**：排障动作和结论记 `docs/ops.md` §8 故障档案；部署完成当场记 `docs/deploy-log.md`。

@@ -75,6 +75,14 @@
 
 **2026-12-12 起全局收紧：所有仓库（含 os-hub）一律分支 + PR，禁止直接 push main。** PR 由用户本人合并。
 
+**2026-12-17 起全局规矩：发布一律从 main。** 任何部署（mini / 开发机 / 容器）的源只能是各仓库**已合并进 main 的 HEAD**：
+
+- 禁止从 feature 分支部署；禁止把本地游离改动、未合并 commit 直接上线
+- 部署前核对：`git fetch && git log -1` 的本地 HEAD 与 `origin/main` 一致（发布单涉及几个仓库就核几个）
+- 发现游离改动（mini 本地 tweak、stash、未推分支）：先分支 + PR 合并进 main，再部署——先例：2026-12-17 记录处部署时发现的 mini 本地 hotfix → `fix/trace-args-bash32`（agent-crew PR #16）
+- 紧急修复也不例外：先斩后奏的，事后必须补 PR 合并进 main 并在台账注明（记账规矩 4）
+- 版本口径与此一致：部署版本 = git pull 后的 main HEAD（deploy-log.md 记账规矩 3）
+
 | 仓库 | 规矩 |
 |---|---|
 | **me-todo**（原 deputy） | ❌ 禁止直接 push main（main 是两处部署的同步源）。功能分支 + PR，用户本人合并。不 force push、不 reset --hard main |
