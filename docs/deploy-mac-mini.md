@@ -25,6 +25,7 @@ mac-mini（宿主机）
 ├── jzj-postgres（postgres:17-alpine 容器，5432，数据 ~/data/postgres/，override）
 ├── Chrome 调试浏览器（9222，src-gigs 采集搭车）
 ├── agent 层：agent-crew（pi 助理，宿主机原生，不进容器，2026-12-14 起）
+├── Langfuse 观测栈（deploy/langfuse/ 独立 compose，web 3000，2026-12-16 起）
 └── docker compose「jzj-os」（应用层全部容器化，端口只绑 127.0.0.1）
      ├── me-goals        8902   看板 + MCP(/mcp)
      ├── me-todo         8899   看板 + MCP(/mcp)
@@ -254,3 +255,33 @@ mini 上遗留两项（2026-12-14 记账）：MySQL 备份 cron 未建；作战�
   服务层结构性变更（换库、换部署形态）才允许写进 §1–§10
 - **两本账的分工**：release note = 指令单（这次怎么发，一次性）；
   deploy-log = 状态账（线上现在是什么，永远最新）。版本号互链。
+
+## 13. Langfuse 观测栈（2026-12-16 起）
+
+自托管 LLM observability（trace 不出家门）：事业助理的每次 pi 运行与龙虾的每次对话，
+trace 落在 mini 本机的 Langfuse UI（`http://<mini-ip>:3000`）。
+
+**架构**：
+
+| 来源 | 埋点方式 | 落点 |
+|---|---|---|
+| 龙虾（OpenClaw） | 原生 `diagnostics-otel` 插件（OTLP/HTTP），openclaw.json 配置 | Langfuse `/api/public/otel/v1/traces`（Basic auth） |
+| 两个助理（pi） | agent-crew `agents/shared/extensions/langfuse-trace.ts`（零依赖 extension，run 脚本检测到 `LANGFUSE_HOST` 才挂载，fire-and-forget 不影响业务） | Langfuse `/api/public/otel/v1/traces`（OTLP；trace 名 intel/ops/dojo/bills。v4 起旧 `/api/public/ingestion` 只收 score，见发布单 202612161910-langfuse-otel） |
+| e2e | 不接（无 LANGFUSE_HOST 即零变化）；接线本身有独立冒烟 `e2e/run-langfuse-smoke.sh`（mock 端点，7 断言） | — |
+
+**部署物**：`deploy/langfuse/`（compose + .env.example）。6 容器：web(3000)、worker、
+ClickHouse、MinIO、Redis、Postgres——自官方 v4 compose 适配：去掉 AI 网关、pg 宿主机口
+5433（5432 被 jzj-postgres 占）、命名卷、内存上限（合计 ≤4.7g）、日志轮转、
+Langfuse 自身遥测关闭。
+
+**排障**：
+
+- 全部容器 healthy 但 UI 打不开 → 查 `.env` 的 `NEXTAUTH_URL` 必须是浏览器可达地址
+- OTLP 端点挂起不响应（Langfuse 自托管已知问题 langfuse#9900）→ 先重启 langfuse-web；
+  仍复现则暂时关掉龙虾侧 otel（pi 侧 ingestion 不受影响）并记 §8 故障档案
+- trace 不出现 → `docker compose logs langfuse-worker`；pi 侧看 run 时是否带上了
+  LANGFUSE_HOST（launchctl setenv 后要重启 openclaw gateway 才继承）
+
+**备份/升级**：数据在命名卷，升级 `docker compose up -d --pull always`；
+排障需要连库时 pg 走 `127.0.0.1:5433`。停用：`docker compose down`（保留数据），
+`down -v` 才删数据。
