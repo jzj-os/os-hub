@@ -1,0 +1,330 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal OS 循环全景</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 三条横带自上而下 = 系统级 / Agent 级 / 模块级；下接节律表、数据层、路线。龙虾珊瑚色只用于系统级。 */
+:root {
+  --paper: #F4F6F7;
+  --surface: #FFFFFF;
+  --ink: #17202A;
+  --muted: #5A6672;
+  --line: #D6DCE2;
+  --lobster: #B8432C;
+  --lobster-soft: #F6E4DF;
+  --live: #1E7A4C;
+  --live-soft: #DDF0E5;
+  --pending: #9A6400;
+  --pending-soft: #F7EBD3;
+  --planned: #66727E;
+  --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #12171C; --surface: #1A2128; --ink: #E6EBEF; --muted: #98A4AF; --line: #2E3842;
+    --lobster: #F0876F; --lobster-soft: #3A221C;
+    --live: #5FCB92; --live-soft: #173326; --pending: #E5B45A; --pending-soft: #3A2E15; --planned: #8D99A4;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12171C; --surface: #1A2128; --ink: #E6EBEF; --muted: #98A4AF; --line: #2E3842;
+  --lobster: #F0876F; --lobster-soft: #3A221C;
+  --live: #5FCB92; --live-soft: #173326; --pending: #E5B45A; --pending-soft: #3A2E15; --planned: #8D99A4;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: 32px; }
+h2 { font-size: 22px; }
+h3 { font-size: 16px; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 500; }
+.lede { color: var(--muted); max-width: 66ch; }
+
+header { display: flex; flex-direction: column; gap: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.legend-item b { font-family: var(--font-mono); font-weight: 500; }
+.legend-note { font-size: 13px; color: var(--muted); max-width: 70ch; }
+
+/* 状态徽章：形状 + 颜色双编码 */
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 1px 9px 1px 7px; border-radius: 999px; white-space: nowrap; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.st.live { color: var(--live); background: var(--live-soft); }
+.st.live::before { background: var(--live); }
+.st.pending { color: var(--pending); background: var(--pending-soft); }
+.st.pending::before { border: 2px solid var(--pending); background: linear-gradient(90deg, var(--pending) 50%, transparent 50%); width: 9px; height: 9px; }
+.st.planned { color: var(--planned); background: transparent; border: 1px dashed var(--planned); }
+.st.planned::before { border: 1.5px dashed var(--planned); }
+
+.section { display: flex; flex-direction: column; gap: 16px; }
+.section-head { display: flex; flex-direction: column; gap: 4px; }
+
+/* 三层横带 */
+.layers { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.band { display: grid; grid-template-columns: 150px 1fr; border-top: 1px solid var(--line); }
+.band:first-child { border-top: 0; }
+.band-label { padding: 18px 16px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--line); }
+.band-label .lv { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.band-label .who { font-size: 13px; color: var(--muted); }
+.band.sys .band-label { background: var(--lobster-soft); }
+.band.sys .band-label .lv { color: var(--lobster); }
+.band-body { padding: 16px; }
+
+.rows { display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: minmax(110px, 150px) 1fr auto; gap: 4px 14px; align-items: baseline; padding: 9px 0; border-top: 1px dashed var(--line); }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row .name { font-weight: 700; }
+.row .desc { font-size: 14px; color: var(--muted); }
+.row .desc .trig { color: var(--ink); }
+.row .right { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.ms { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.cmd { font-family: var(--font-body); font-size: 12px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); white-space: nowrap; }
+
+/* Agent 级：任务循环链 */
+.agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.agent { display: flex; flex-direction: column; gap: 10px; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.step { font-size: 13px; padding: 3px 10px; border-radius: 6px; }
+.step.live { background: var(--live-soft); color: var(--live); }
+.step.pending { background: var(--pending-soft); color: var(--pending); }
+.step.planned { border: 1px dashed var(--planned); color: var(--planned); }
+.arrow { color: var(--muted); font-size: 12px; }
+.agent-note { font-size: 13px; color: var(--muted); }
+
+/* 模块级：按助理分组的「处」 */
+.modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.mod-group { display: flex; flex-direction: column; gap: 12px; }
+.mod-group > h3 { font-size: 15px; color: var(--muted); font-family: var(--font-body); font-weight: 500; letter-spacing: .04em; }
+.dept { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.dept-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dept-head span { font-size: 12px; color: var(--muted); }
+.dept .row { grid-template-columns: minmax(84px, 110px) 1fr auto; }
+
+/* 按归属分三栏的 loop 卡片 */
+.owners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.owner { display: flex; flex-direction: column; gap: 12px; }
+.owner-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+.owner-head .lv { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.owner-head .who { font-size: 13px; color: var(--muted); }
+.owner.lob .owner-head { border-bottom-color: var(--lobster); }
+.owner.lob .owner-head .lv { color: var(--lobster); }
+.loop { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.loop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.loop-head h3 { font-size: 16px; }
+.loop .what { font-size: 14px; }
+.loop .cmds { display: flex; flex-wrap: wrap; gap: 4px; }
+.loop .meta { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.loop .meta b { color: var(--ink); font-weight: 500; }
+@media (max-width: 860px) { .owners { grid-template-columns: 1fr; } }
+
+/* 节律表 */
+.rhythm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.rcol { padding: 14px 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.rcol:first-child { border-left: 0; }
+.rcol h3 { font-size: 15px; }
+.ritem { display: grid; grid-template-columns: 74px 1fr; gap: 2px 10px; align-items: baseline; font-size: 14px; }
+.ritem .t { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ritem .n { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+
+/* 数据层与横向件 */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.kv { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 6px 16px; }
+.kv .row { grid-template-columns: minmax(96px, 120px) 1fr auto; }
+
+/* 路线 */
+.road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.mstone { border: 1px dashed var(--planned); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.mstone .k { font-family: var(--font-mono); font-weight: 500; color: var(--lobster); }
+.mstone p { font-size: 14px; color: var(--muted); }
+.mstone .dep { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 4px; }
+
+@media (max-width: 860px) {
+  .agents, .modules, .two { grid-template-columns: 1fr; }
+  .rhythm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rcol:nth-child(3) { border-left: 0; }
+  .rcol:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .road { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .band { grid-template-columns: 1fr; }
+  .band-label { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; align-items: baseline; gap: 12px; padding: 12px 16px; }
+  .row, .dept .row, .kv .row { grid-template-columns: 1fr auto; }
+  .row .desc { grid-column: 1 / -1; grid-row: 2; }
+  .rhythm, .road { grid-template-columns: 1fr; }
+  .rcol { border-left: 0; border-top: 1px solid var(--line); }
+  .rcol:first-child { border-top: 0; }
+  h1 { font-size: 26px; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow mono">PERSONAL OS · 2026-12-16</div>
+    <h1>Personal OS 循环全景</h1>
+    <p class="lede">一共 8 个 loop：龙虾 3 个，负责把两个助理的结果拼起来；事业助理 3 个、生活助理 2 个，各管一件事。口令是 loop 的入口，一个 loop 可以有几个口令。</p>
+    <div class="legend" id="legend"></div>
+    <p class="legend-note">「已部署·待验收」指代码已在 mac-mini 上，但 cron 还没配，或微信验证还没做。</p>
+  </header>
+
+  <section class="section">
+    <div class="section-head"><h2>8 个 loop</h2></div>
+    <div class="owners" id="owners"></div>
+    <p class="legend-note">两个助理各有一个任务循环：接任务，分到对应的 loop，执行，检查，回报。它是机制，不算在 8 个里。</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>节律</h2>
+      <p class="lede">按时间看谁在什么时候自动转。时刻为 Asia/Shanghai，已上线的取自 mini 部署台账。</p>
+    </div>
+    <div class="rhythm" id="rhythm"></div>
+  </section>
+
+  <section class="section two">
+    <div class="section">
+      <div class="section-head"><h2>数据层</h2><p class="lede">循环读写的仓库，都不调 LLM。</p></div>
+      <div class="kv"><div class="rows" id="data"></div></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>横向件</h2><p class="lede">所有循环共用的基础设施。</p></div>
+      <div class="kv"><div class="rows" id="infra"></div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>规划路线</h2>
+      <p class="lede">M0 不写代码；M1 到 M3 一条链，M4 独立。</p>
+    </div>
+    <div class="road" id="road"></div>
+  </section>
+
+  <footer>
+    <p>状态依据：mini 部署台账（os-hub PR #12、#16、#17、#20 的执行回填）与 2026-12-16 各仓库代码。</p>
+    <p>两个助理共用龙虾上的一个 ask() 入口，按口令分流到 career 或 life。</p>
+  </footer>
+</div>
+
+<script>
+const ST = {
+  live:    { label: "运行中" },
+  pending: { label: "已部署·待验收" },
+  planned: { label: "规划" }
+};
+const badge = (st, ms) =>
+  `<span class="st ${st}">${ST[st].label}</span>${ms ? `<span class="ms">${ms}</span>` : ""}`;
+const cmd = c => c ? ` <span class="cmd">「${c}」</span>` : "";
+const row = r => `
+  <div class="row">
+    <div class="name">${r.name}${cmd(r.cmd)}</div>
+    <div class="right">${badge(r.st, r.ms)}</div>
+    <div class="desc">${r.trig ? `<span class="trig">${r.trig}</span> · ` : ""}${r.note}</div>
+  </div>`;
+
+const owners = [
+  { key: "lob", name: "龙虾", who: "把两个助理的结果拼起来，管目标", loops: [
+    { name: "晨报", st: "pending", what: "每天一份：外面的变化、今天干什么、生活速览", cmds: ["晨报"], when: "每日 08:00", gap: "配 cron；生活速览段（M2）" },
+    { name: "周复盘", st: "planned", ms: "M2", what: "两个助理交数，KR 落后时提议加待办或调目标，按压力定下周负荷", cmds: ["周复盘"], when: "周日 21:00", gap: "全部" },
+    { name: "目标", st: "planned", ms: "M3", what: "定目标、每月出下月 OKR，你在看板批准", cmds: ["定目标"], when: "随时 + 月末", gap: "龙虾侧规程；me-goals 审批队列已有" }
+  ]},
+  { key: "car", name: "事业助理", who: "外面、手上、自己", loops: [
+    { name: "军情", st: "live", what: "外面变了什么：研报、荐文、即答", cmds: ["直接问"], when: "研报每 30 分钟，荐文 12:30", gap: "战机哨（M4）：加接单与市场机会" },
+    { name: "作战", st: "live", what: "现在怎么赚钱：今日清单、晚间对账", cmds: ["点兵", "复盘"], when: "08:30、21:45", gap: "KR 缺口提示、给周复盘交数（M2）" },
+    { name: "讲武堂", st: "pending", what: "我自己变强：备课、上课", cmds: ["备课", "上课", "没懂"], when: "按需", gap: "mini 冒烟" }
+  ]},
+  { key: "lif", name: "生活助理", who: "钱、身体与状态", loops: [
+    { name: "账房", st: "pending", what: "钱花在哪：日报、周盘点、月账单、随手账、查账", cmds: ["记账日报", "周盘点", "月账单", "记一笔", "查账"], when: "日报每日早，周盘点周一，月账单 16–20 号", gap: "配 3 条 cron；微信验证" },
+    { name: "记录", st: "planned", ms: "M1", what: "身体与状态：运动、饮食、体重、打卡、压力、冲动", cmds: ["记运动", "称重", "打卡", "有点压力"], when: "随口说", gap: "设计稿待过审（agent-crew PR #14）" }
+  ]}
+];
+
+const rhythm = [
+  { h: "持续", items: [{ t: "每 30 分钟", n: "军情 · 研报", st: "live" }] },
+  { h: "每日", items: [
+    { t: "08:00", n: "晨报", st: "pending" },
+    { t: "08:30", n: "作战 · 点兵", st: "live" },
+    { t: "早上待配", n: "账房 · 日报", st: "pending" },
+    { t: "12:30", n: "军情 · 荐文", st: "live" },
+    { t: "21:45", n: "作战 · 复盘", st: "live" }
+  ]},
+  { h: "每周", items: [
+    { t: "周日 21:00", n: "周复盘", st: "planned", ms: "M2" },
+    { t: "周一 09:00", n: "账房 · 周盘点", st: "pending" }
+  ]},
+  { h: "每月", items: [
+    { t: "16–20 号", n: "账房 · 月账单", st: "pending" },
+    { t: "月末周日", n: "目标 · 下月 OKR", st: "planned", ms: "M3" }
+  ]}
+];
+
+const data = [
+  { name: "me-goals", trig: "8902", st: "live", note: "OKR 快照与审批队列已有；check-in 记录、KR 数据来源待加（M2）" },
+  { name: "me-todo", trig: "8899", st: "live", note: "项目、待办、奏折、课程" },
+  { name: "me-life", trig: "8901", st: "live", note: "记录工具齐全，生活助理还没接（M1）" },
+  { name: "me-mind", trig: "8903", st: "live", note: "打卡、压力、冲动、周复盘五问；对外只出抽象状态" },
+  { name: "src-feeds", trig: "9003", st: "live", note: "mini 采集指向空库 feed_curator，待你拍板修法" },
+  { name: "src-bills", trig: "8913", st: "live", note: "信用卡账单，账房直连" },
+  { name: "src-gigs", trig: "3100", st: "planned", ms: "M4", note: "没有 MCP，战机哨前置" }
+];
+
+const infra = [
+  { name: "Langfuse 观测", st: "live", note: "mini 已切到 v4 OTLP 接线（PR #20 回填）" },
+  { name: "e2e 剧本", st: "live", note: "军情、作战、讲武堂、账房四套全绿" },
+  { name: "发布单", st: "live", note: "开发机写单，mini 上的 AI 照单执行并回填" },
+  { name: "任务自检", st: "planned", note: "Agent 级的自检步骤，等出现真实需要再做" },
+  { name: "OpenViking 记忆", st: "planned", note: "未排期，生活循环稳定后做对比实验" }
+];
+
+const road = [
+  { k: "M0", t: "收口", p: "换智谱 key、配 4 条龙虾 cron、微信验证、合并回填 PR。不写代码", dep: "你来做" },
+  { k: "M1", t: "记录类", p: "生活助理人设 + 记录 skill + 接 me-life / me-mind + 路由扩词 + e2e", dep: "无前置" },
+  { k: "M2", t: "周复盘", p: "me-goals 加 check-in 与 KR 来源；生活供数；龙虾周复盘规程；晨报生活段；点兵缺口提示", dep: "依赖 M1" },
+  { k: "M3", t: "目标循环", p: "龙虾定目标规程写进注入层；月度复盘升级逻辑", dep: "依赖 M2" },
+  { k: "M4", t: "战机哨", p: "src-gigs 勘测 + 只读 MCP + 研报扩料源 + e2e", dep: "独立" }
+];
+
+const $ = id => document.getElementById(id);
+$("owners").innerHTML = owners.map(o => `
+  <div class="owner ${o.key}">
+    <div class="owner-head"><span class="lv">${o.name}</span><span class="who">${o.who}</span></div>
+    ${o.loops.map(l => `
+      <div class="loop">
+        <div class="loop-head"><h3>${l.name}</h3><span>${badge(l.st, l.ms)}</span></div>
+        <p class="what">${l.what}</p>
+        <div class="cmds">${l.cmds.map(c => `<span class="cmd">「${c}」</span>`).join("")}</div>
+        <div class="meta"><span><b>节律</b> ${l.when}</span><span><b>还差</b> ${l.gap}</span></div>
+      </div>`).join("")}
+  </div>`).join("");
+$("rhythm").innerHTML = rhythm.map(c => `
+  <div class="rcol"><h3>${c.h}</h3>
+    ${c.items.map(i => `<div class="ritem"><span class="t">${i.t}</span><span class="n">${i.n} ${badge(i.st, i.ms)}</span></div>`).join("")}
+  </div>`).join("");
+$("data").innerHTML = data.map(row).join("");
+$("infra").innerHTML = infra.map(row).join("");
+$("road").innerHTML = road.map(m => `
+  <div class="mstone"><span class="k">${m.k}</span><h3>${m.t}</h3><p>${m.p}</p><span class="dep">${m.dep}</span></div>`).join("");
+
+// 图例计数：8 个 loop（与 docs/loops.md §2 一致）
+const all = owners.flatMap(o => o.loops);
+const count = st => all.filter(l => l.st === st).length;
+$("legend").innerHTML = Object.keys(ST).map(st =>
+  `<span class="legend-item">${badge(st)}<b>${count(st)}</b> 个</span>`).join("");
+</script>
