@@ -67,9 +67,10 @@ sleep 10 && openclaw mcp doctor career-ask --probe
 
 - **巡检依赖 node 22 的 node:sqlite（实验特性）**：stderr 会出现 ExperimentalWarning，
   属正常，不是故障
-- **patrol 只读 me-* 库不建表**：若 mini 上 anchor/steward 库文件不在缺省路径
-  （`~/Projects/jzj-os/me-mind/data/anchor.db`、`.../me-life/data/steward.db`），
-  对应检查项静默跳过——不要去改库路径，缺库路径问题报回开发者
+- **patrol 只读 me-* 库不建表**。库路径解析（2026-12-17 修，event-bus.md D6）：
+  env `ANCHOR_DB`/`STEWARD_DB` → 兄弟仓库 `data/`（开发机）→ `deploy/volumes/`（mini
+  真库自动探测）。**首版只认开发机路径，mini 上三项库检查静默跳过**——若 mini 仍跑
+  旧版 patrol（无 D6 探测），「巡检无事」部分失真，重新 git pull 即修
 - **事件无限流**：每次 ask 一条 task_done + 可能的 verify_failed，量级极小；
   ack 由巡检自动做，不需要人工清理
 
