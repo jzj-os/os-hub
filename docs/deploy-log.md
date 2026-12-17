@@ -83,6 +83,19 @@
 - 遗留：①MySQL 备份 cron 未建；②作战处 cron 入口（早点兵/晚复盘）未配 launchd——按 §11.5
   正式方案走龙虾 cron；③§11.4 预设问题待用户在 deputy 看板添加。
 
+
+## 202612161348 · 202612160038-langfuse 观测栈上线（pi + 龙虾双埋点）
+- 版本：os-hub `4a08bb8`（PR #13 + 本次 compose 修正）/ agent-crew `2fc1da9`（PR #10 tracing extension）
+- 干了什么：Langfuse v4 自托管栈 6 容器上线；事业助理经 LANGFUSE_* env 走 ingestion 链路
+  （traces 表见 name=intel）；龙虾经 diagnostics-otel 插件走 OTLP（见 openclaw.diagnostic.phase）；
+  openclaw 升 2026.12.12；php-fpm（brew 服务，已停用确认）让出 9000。
+- 新功能/变更（交接必读）：UI http://192.168.0.104:3000（账号 jzj@local.local，密码在
+  deploy/langfuse/.env）；迁移桥 LANGFUSE_MIGRATION_V4_WRITE_MODE=dual（agent-crew 改 OTLP 后摘）；
+  init key 五变量必须 compose 显式透传；**Docker Desktop 代理事故与镜像多源方案见发布单执行结果**。
+- 验证：清单 1/2/4 全过；3 待用户微信「点兵」看 ops trace。
+- 遗留：①验证 3 待用户；②Docker VM 内存 8GB 偏小（曾崩溃一次），建议调 12GB；③迁移桥待摘；
+  ④e2e/run-dojo 可选补跑（上单遗留）。
+
 <!-- 模板：
 ## 202612141808 · <一句话主题>
 - 版本：os-hub <sha> / agent-crew <sha> / 其他仓库 <sha>
