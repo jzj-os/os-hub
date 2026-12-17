@@ -88,8 +88,18 @@ agent 层内文件）；历史条目记「事件总线 + 巡检上线，巡检 c
 
 ## 执行结果（执行者回填）
 
-- [ ] 前置检查通过（node-sqlite-ok / ask-syntax-ok）
-- [ ] ①–③ 完成；④ 已提醒用户
-- [ ] 验证清单 1–5 结果
-- [ ] 遗留与已知坑命中情况
-- 执行时间戳 / 各仓库 HEAD：
+**202612171106 · 按 202612170900-batch-verify-bus 批量执行（共享 pull/重启），本单部分全过**
+
+- [x] 前置检查：node-sqlite-ok ✓（node v26.15.0，ExperimentalWarning 属正常）；
+  ask-syntax-ok ✓——**单子笔误**：`bash -n` 用在 .mjs 上必失败，以 `node --check` 等价通过。
+- [x] ①–③ 完成（合并进批量单执行）；④ 巡检 cron（建议每天 ask("巡检") 一次）已列入用户待办。
+- [x] 验证清单（agent 层等价）：巡检脚本直跑「巡检无事」✓；ask() stdio 直调「巡检」
+  秒回、prose 正确 ✓；ask() stdio 直调「查账」→ events.db 落 task_done
+  （`route=bills exit=0 ms=31219`）✓；**summary 无任务原文**（sqlite3 抽查）✓；
+  「点兵/上课」回归归微信侧待用户。巡检路由按设计不写 task_done（提前返回），无异常。
+- [x] 遗留与已知坑：**anchor/steward 两项巡检在 mini 静默跳过**——patrol 按缺省路径读
+  `me-*/data/*.db`，真库在 deploy/volumes（container env 锚定）。按单子未改库路径，
+  **报回开发者**：patrol 建议支持 env 覆盖（同 EVENT_BUS_DB 口径）。事件无限流确认
+  （首日 1 条，ack 自动）。
+
+- 执行时间戳：202612171106 ｜ agent-crew `69401f4` ｜ os-hub `78c9e9f`
