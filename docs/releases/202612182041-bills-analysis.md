@@ -81,5 +81,34 @@ launchctl kickstart -k gui/$(id -u)/ai.openclaw.gateway
 
 ## 执行结果（执行者回填）
 
-- [ ] V1–V7 逐项结果
-- [ ] 执行时间戳 / agent-crew HEAD / os-hub HEAD：
+**202612182051 · mac-mini 运维窗口 AI（release skill） · 上线完成，V1–V3/V5(等价)/V7 过，V4/V6 归用户**
+
+- [x] **V1 代码到位 ✓**：agent-crew HEAD=`583becb`（== origin/main，单子指定 commit，
+  含 PR #25）；`skills/bills-analysis/SKILL.md` 存在；`grep -c "账务分析" ask-server.mjs`
+  = **3**（≥2）。
+- [x] **V2 六段 ✓（首跑降级后恢复重跑过）**：首跑六段全「暂缺」——credi（9005 透传）
+  连不上，根因 **Docker daemon 当场整体退出（第三次）**，`open -a Docker` 恢复、22 容器
+  自愈后重跑：`ASK-ANALYSIS-OK`，六段全景全有货（真实数据：总支出 150.57 环比 −98.5% /
+  结构 4 分类 top=工作餐 50.5% / 趋势 10→12 月 24867→13326→4034 连续回落 / 订阅 8 项
+  495.62 / 大额 top3 / 预算未设+随手账独立口径），缺段如实标而非静默消失 ✓。
+- [x] **V3 只读 ✓**：写路径措辞（已归类/已固化/已记）出现 **0** 次；首跑降级话术亦合规
+  （如实降级不冒充，还建议「设一期预算」）。
+- [ ] **V4 路由边界待用户**：微信「账务分析 外卖」「帮我分析一下这篇研报」两条。
+- [ ] **V5 微信复点待用户**：agent 层等价冒烟已过（「账务分析」走 LIFE_RE 进账房实跑成功
+  即路由生效证明；「查账/记账日报」口令路由未动）。
+- [ ] **V6 cron 13:00 待用户手工改**（单子步骤④，不阻塞；写法在 docs/usage.md cron 表）。
+- [x] **V7 台账 ✓**：deploy-log 快照+历史当场记；**HEAD == origin/main 已核对**
+  （agent-crew `583becb`、os-hub `595efce`，status 干净，PR #25 MERGED）。
+
+**额外发现（重要，已记 ops.md §8）：Docker daemon 第三次整体退出（2026-12-18 当天第二次）。**
+冒烟首跑时 daemon 不可达 → credi/curator 全断（与晨间 curator 挂起、9003/9005/8913 000 同源）。
+`open -a Docker` 恢复、22 容器 restart 策略自愈，src-bills/feeds 等 healthy、9003/9005/8913
+均 200 后重跑冒烟通过。**一天两崩 + 此前 langfuse 期一崩，VM 内存 12GB 调整已从建议升级为
+应办**；另建议给 daemon 存活加个最简看门狗（launchd StayOpen 或 cron 探测 `docker info`，
+发现退出即 `open -a Docker`）——待用户点头再配。
+
+**发布单勘误（连续第三单同源）**：步骤② `node -e` 冒烟模板括号不平衡（SyntaxError），
+等价 heredoc 执行（同断言 len>100）。**强烈建议本条进入开发侧修复队列：ask-server 冒烟
+脚本做成 `e2e/helpers/ask-probe.mjs`，发布单只写一行调用。**
+
+- 执行时间戳：202612182051 ｜ agent-crew `583becb` ｜ os-hub `595efce`
