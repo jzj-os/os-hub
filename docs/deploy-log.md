@@ -41,6 +41,23 @@
 
 ## 历史条目（新在上）
 
+## 202612190050 · 荐文/推荐接口挂 根因修复 + Docker 看门狗（发布单 202612190050，hotfix）
+- 版本：os-hub 本单 + deploy/docker-watchdog.sh；DB DDL 在 mini 本地（真源 migration 待
+  开发补 PR）
+- 根因：荐文调 recommend_articles → analysis 表 1456 万行 `GROUP BY doc_id MAX(id)`
+  无覆盖索引，全扫 1200 万行实测 >300s，MCP 60s 必超时——「一直挂，越来越挂」；
+  叠加 Docker daemon 第 4 次崩溃后 src-feeds 新「启动后冻死」模式（零日志 4h）。
+- 干了什么：①在线 DDL 加 idx_analysis_doc_status_id(doc_id,status,id)；②重启 src-feeds
+  清冻死态；③看门狗上线（60s：daemon 掉→open -a Docker；src-feeds 连续 2 次 unhealthy
+  →restart），部署副本 ~/data/bin/，launchd com.jzj.docker-watchdog。
+- 验证：EXPLAIN「Using index for group-by」；SQL >300s→6.55s；recommend_articles 返回
+  3 篇真实 5★ 文（18s）；search_docs 2.9s；agent 荐文链 29.3s 无降级话术（无可荐=去重
+  如实出口）；看门狗运行中并已真实抓到一次 daemon 瞬断。
+- 遗留：①开发侧：src-feeds migration 补索引 + 查询改写评估 + 启动冻死根因；②VM 12GB
+  用户手工；③看门狗 docker info 无超时待下一版；④com.jzj.docker-watchdog plist 未入 git
+  （文本已附发布单/真源目录说明）。
+
+
 ## 202612182051 · 账务分析口令上 mini + 日报 cron 改 13:00 指引（发布单 202612182041）
 - 版本：os-hub `595efce`（PR #47/#48）/ agent-crew `583becb`（PR #25）
 - 干了什么：①「账务分析」口令上线——bills-analysis 六段全景只读规程（总支出环比/分类
