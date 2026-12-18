@@ -28,13 +28,13 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 | `docs/roadmap.md` | 阶段路线图（P0–P4；P0–P3 已完成，历史看 deploy-log） | 排期时 |
 | `docs/backlog.md` | 需求池：已确认方向、未立项；新想法先记这里 | 有新想法 |
 
-**部署记录体系（三件套，互链，都永久保留）**
+**部署记录体系（上线单 → 验收单 → 台账，互链）**
 
 | 路径 | 内容 | 时机 |
 |---|---|---|
-| `docs/releases/<YYYYMMDDHHMM>-<slug>.md` | 发布单：部署指令 + 验证清单 + **执行结果回填**（自包含，给运维窗口 AI） | 每次部署前出单，执行后回填 |
+| `docs/releases/<YYYYMMDDHHMM>-<slug>.md` | **上线单**：部署指令 + 验证清单 + **执行结果回填**（自包含，给运维窗口 AI） | 每次部署前出单，执行后回填 |
+| `docs/acceptance/<YYYYMMDD>-<slug>.md` | **验收单**：人工验收清单（一次性，验收完删除）；头部链接对应上线单 | 大版本上线后人工过一遍 |
 | `docs/deploy-log.md` | 台账：「当前线上快照」+ 历史条目（新在上）。**mini 运维 AI 干活前必读** | 每次部署完成当场记 |
-| `docs/acceptance-*.md` | 一次性人工验收单（带日期命名）。**验收完成后删除**，不留长期 | 大版本上线后人工过一遍 |
 
 **注入层（mini 上的规矩副本，真源在本仓库 deploy/，改完必须同步到 mini）**
 
@@ -58,7 +58,8 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 | 新想法（未立项） | `docs/backlog.md` |
 | 排期确认（立项） | `docs/roadmap.md` 对应阶段 |
 | 给 mini AI / 龙虾的新规矩 | `deploy/CLAUDE-mini.md` / `deploy/lobster-rules.md`（真源），同步 mini 副本 |
-| 一次性清单（验收 / 临时任务） | `docs/acceptance-<日期>-<主题>.md`，完成即删 |
+| 人工验收单 | `docs/acceptance/<YYYYMMDD>-<slug>.md`，头部链接对应上线单，验收完删除 |
+| 其它临时任务清单 | `docs/` 根下带日期命名，完成即删 |
 | 长期可视化图 | `docs/assets/` |
 
 **纪律**：同一内容只允许一份真源，其它地方引用；临时文件（acceptance 类）完成后删除；发布单与台账是部署的唯一记录，不许口头交接。
