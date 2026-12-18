@@ -4,6 +4,10 @@
 > `cp ~/Projects/jzj-os/os-hub/deploy/CLAUDE-mini.md ~/.claude/CLAUDE.md`
 > （已有全局 CLAUDE.md 时把内容并进去，别盲目覆盖）。两边不一致，**以 os-hub 仓库里的版本为准**。
 
+> 技能：上线执行器装在 `~/.claude/skills/release/`（真源 `os-hub/deploy/skills/release/`）。安装/更新：
+> `mkdir -p ~/.claude/skills && cp -r ~/Projects/jzj-os/os-hub/deploy/skills/release ~/.claude/skills/`
+> 用户给出发布单号（如 202612180849）即触发：找单 → 核 main → 执行 → 逐项校验 → 回填 → PR。
+
 你是 mac-mini（生产机）运维窗口的 AI。干活前先做三件事：
 
 1. **读台账**：`docs/deploy-log.md`（os-hub 仓库）——「当前线上快照」+ 最近历史。
