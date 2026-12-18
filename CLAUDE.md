@@ -42,6 +42,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 |---|---|
 | `deploy/CLAUDE-mini.md` | mini 运维窗口 AI 的守则（安装为 mini `~/.claude/CLAUDE.md`） |
 | `deploy/lobster-rules.md` | 龙虾 SOUL.md 硬规矩（追加段） |
+| `deploy/skills/` | mini 端 Claude Code 技能（如 release 上线执行器），安装到 mini `~/.claude/skills/` |
 | `deploy/` 其余 | compose / .env.example / bootstrap.sh 等部署物料 |
 
 ## 什么内容写到哪（决策表）
@@ -58,6 +59,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 | 新想法（未立项） | `docs/backlog.md` |
 | 排期确认（立项） | `docs/roadmap.md` 对应阶段 |
 | 给 mini AI / 龙虾的新规矩 | `deploy/CLAUDE-mini.md` / `deploy/lobster-rules.md`（真源），同步 mini 副本 |
+| 给 mini AI 的新技能（自动化流程） | `deploy/skills/<name>/SKILL.md`（真源），同步 mini `~/.claude/skills/` |
 | 人工验收单 | `docs/acceptance/<YYYYMMDD>-<slug>.md`，头部链接对应上线单，验收完删除 |
 | 其它临时任务清单 | `docs/` 根下带日期命名，完成即删 |
 | 长期可视化图 | `docs/assets/` |
