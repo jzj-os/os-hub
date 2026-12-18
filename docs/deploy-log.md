@@ -10,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612180043**（巡检库路径修复补丁 patrol-d6-hotfix） |
+| 最后部署时间戳 | **202612180934**（patrol-d6-v2：遮蔽告警 + 注入层规矩同步） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261217` · 观测栈 `20261216` |
 | os-hub | `18f88ed` |
 | agent-crew | `3a02b02`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检（**库路径已锚 volumes**）+ask() 路由 + v4 OTLP tracing，已上 mini） |
@@ -40,6 +40,17 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612180934 · patrol-d6-v2（遮蔽告警 + 注入层规矩同步）上 mini（发布单 202612180849）
+- 版本：os-hub `36effd0`（PR #30 等文档批）/ agent-crew `da7d680`（PR #21 volumes 优先 + #20/#22 规矩）
+- 干了什么：①patrol resolveDb 二修（env → deploy/volumes 真源 → 兄弟 data/，兄弟命中而
+  volumes 缺真库时 stderr 遮蔽告警）随 pull 生效，gateway 重启；②「发布只从 main」规矩
+  cp 进 ~/.claude/CLAUDE.md；③release 技能首次实战（找单→核 main→执行→校验→回填→PR 全流程）。
+- 验证：V1 resolveDb=3 ✓；V2 CLAUDE.md 规矩=1 ✓；V3 CLI+ask 双跑秒回（905ms）无遮蔽警告 ✓；
+  V4 记账日报等价冒烟正常（真实 98.17 元/6 笔，闸静默）✓；V5 HEAD==origin/main 已核对 ✓。
+- 遗留：①微信「巡检」「记账日报」两条归用户复点；②发布单步骤③ node -e 脚本括号不平衡
+  （勘误已记发布单回填，等价脚本在）；③巡检 cron 仍待用户。
+
 
 ## 202612180043 · 巡检库路径修复补丁（patrol-d6-hotfix，发布单 202612171123）
 - 版本：os-hub `18f88ed`（PR #28/#29/#30）/ agent-crew `3a02b02`（PR #19：patrol 库路径
