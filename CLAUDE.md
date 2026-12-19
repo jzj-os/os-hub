@@ -34,6 +34,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 |---|---|---|
 | `docs/releases/<YYYYMMDDHHMM>-<slug>.md` | **上线单**：部署指令 + 验证清单 + **执行结果回填**（自包含，给运维窗口 AI） | 每次部署前出单，执行后回填 |
 | `docs/acceptance/<YYYYMMDD>-<slug>.md` | **验收单**：人工验收清单（一次性，验收完删除）；头部链接对应上线单 | 大版本上线后人工过一遍 |
+| `docs/acceptance/reports/<YYYYMMDDHHMM>/` | **验收报告**：mini 验收轮（skill `acceptance`）产出——report.md + 每条指令完整输出产物。**留存不删**；基准真源在 agent-crew `e2e/acceptance-baseline.md` | 每次跑验收轮 |
 | `docs/deploy-log.md` | 台账：「当前线上快照」+ 历史条目（新在上）。**mini 运维 AI 干活前必读** | 每次部署完成当场记 |
 
 **注入层（mini 上的规矩副本，真源在本仓库 deploy/，改完必须同步到 mini）**
@@ -61,6 +62,7 @@ os-hub（GitHub 组织 `jzj-os`，本地 `~/Projects/jzj-os/`）是 Personal OS 
 | 给 mini AI / 龙虾的新规矩 | `deploy/CLAUDE-mini.md` / `deploy/lobster-rules.md`（真源），同步 mini 副本 |
 | 给 mini AI 的新技能（自动化流程） | `skills/<name>/SKILL.md`（真源），同步 mini `~/.claude/skills/` |
 | 人工验收单 | `docs/acceptance/<YYYYMMDD>-<slug>.md`，头部链接对应上线单，验收完删除 |
+| 线上验收轮报告 + 逐条产物 | `docs/acceptance/reports/<YYYYMMDDHHMM>/`（report.md + NN-口令.txt）；跑什么以 agent-crew `e2e/acceptance-baseline.md` 为准 |
 | 其它临时任务清单 | `docs/` 根下带日期命名，完成即删 |
 | 长期可视化图 | `docs/assets/` |
 
