@@ -10,10 +10,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612180934**（patrol-d6-v2：遮蔽告警 + 注入层规矩同步） |
+| 最后部署时间戳 | **202612181708**（晨报第三段「生活速览」上 mini） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261217` · 观测栈 `20261216` |
-| os-hub | `18f88ed` |
-| agent-crew | `3a02b02`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检（**库路径已锚 volumes**）+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| os-hub | `fc29215` |
+| agent-crew | `7a57731`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+**晨报三段**+ask() 路由 + v4 OTLP tracing，已上 mini） |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
@@ -69,6 +69,21 @@
   建议加 daemon 看门狗（待用户点头）。发布单 node -e 模板括号不平衡连续第三单。
 - 遗留：①微信「账务分析 外卖」「帮我分析一下这篇研报」及查账/日报复点待用户；②cron 13:00
   用户手工改；③看门狗方案待用户拍板。
+
+## 202612181708 · 晨报第三段「生活速览」上 mini（发布单 202612181654）
+- 版本：os-hub `fc29215`（PR #44）/ agent-crew `7a57731`（PR #23 设计 + #24 实现）
+- 干了什么：晨报组合链追加第三段「生活速览」——morning-brief.mjs 纯脚本（patrol 同款，
+  D6 修订版取库口径）取 steward/anchor 真库：昨日支出、预算已用、本周运动、最新体重、
+  断档、到期冲动（仅条数，原文零输出）；ask-server MORNING_RE 分支 spawn 拼接，30s 超时
+  → 占位降级不判整链失败。gateway 重启。
+- 验证：e2e MB1–MB5 全绿（11 断言）；ask 真实链路 3.0 分钟三段齐（ASK-MORNING-3SEG-OK）；
+  速览真数据（体重 93.1kg/-0.7）；隐私红线 ✓。
+- 额外：**src-feeds/curator 挂起再现并排障**——容器 Up 7h unhealthy（凌晨 Docker 重启后）、
+  9003 MCP 挂、GLM 判定 400；`docker restart` 后 healthy、9003=200；晨报荐文降级即由它触发，
+  「降级不判整链失败」设计首次实战验证（GLM 400 复发情况待观察）。发布单 node -e 模板
+  括号不平衡连续第二单出现（勘误记回填，建议改仓库内脚本文件）。
+- 遗留：①微信「点兵」「记账日报」复点 + 晨报 cron 待用户（配好自动含三段）；②GLM 400
+  与 curator 长稳待观察。
 
 
 ## 202612180934 · patrol-d6-v2（遮蔽告警 + 注入层规矩同步）上 mini（发布单 202612180849）
