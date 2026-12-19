@@ -10,10 +10,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612181708**（晨报第三段「生活速览」上 mini） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261217` · 观测栈 `20261216` |
-| os-hub | `fc29215` |
-| agent-crew | `7a57731`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+**晨报三段**+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| 最后部署时间戳 | **202612192149**（场景补齐：生活复盘/复盘组合链/解析·订阅/账单分类 + 验收轮 skill，发布单 202612192129） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261219` · 观测栈 `20261216` |
+| os-hub | `a9464ad` |
+| agent-crew | `a8850e7`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+**生活复盘/复盘组合链/解析·订阅/账单分类**+ask() 路由 + v4 OTLP tracing，已上 mini） |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
@@ -40,6 +40,25 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612192149 · 场景补齐（生活复盘/复盘组合链/解析订阅/账单分类）+ 验收轮 skill（发布单 202612192129）
+- 版本：agent-crew `a8850e7`（PR #26/#27）/ os-hub `a9464ad`（PR #52/#53/#54）
+- 干了什么：①路由词补齐（盘一下/财务分析/生活复盘/解析/订阅，生活复盘先拦防被「复盘」吸走）；
+  ②生活复盘纯脚本 life-review.mjs（当天打卡/运动/饮食/体重/随手账，心情冲动只报条数）；
+  ③复盘扩事业+生活两段组合链；④新 skill ×3（intel-analyze-link/intel-subscribe-link/bills-classify）
+  + acceptance 验收轮 skill 装入 ~/.claude/skills/；⑤morning-brief.mjs `date(occurred_at)`
+  UTC 时区潜伏 bug 修复（substr 本地前缀）；⑥验收基准核心集 12 条定稿。
+- 验证：V1–V10 全过——MB 11+LR 14 断言双全绿；生活复盘秒回零原文；复盘两段
+  （事业对账+【生活复盘】）；解析 Wikipedia 403 如实报 + markdown.com.cn 成功入库判定在跑；
+  订阅真建管道 43（阮一峰 RSS，30min，首拉 3 篇，DB 核对 enabled）；账单分类「账本干净」
+  不动库；巡检基准 #1 0.7s 秒回（验收轮就绪）；晨报三段/点兵/记账日报无回归。
+  HEAD == origin/main 已核对（两仓）。发布单回填 PR 待合并。
+- 额外：①发布单 node -e 内联冒烟**第四单**括号不平衡（等价 stdio 脚本通过）；②
+  `openclaw mcp doctor --probe` 与运行中 gateway 抢状态（offline-only），改等价在线核对；
+  ③新规程缺口：archive.py CHECK 约束只认 report|recommend|standup|retro，`analyze-link`
+  正式档落不进（agent 如实报，转开发）；④Wikipedia 403 反爬（curator UA 缺口，开发拍板）。
+- 遗留：①订阅管道 43 真建（保留或删由用户定）；②「都按建议来」确认落库路径待用户微信实测
+  （本轮 pending=0 无清单可演）；③时区修复回归待明早晨报复点；④⑤⑥见上额外项开发侧。
 
 ## 202612190050 · 荐文/推荐接口挂 根因修复 + Docker 看门狗（发布单 202612190050，hotfix）
 - 版本：os-hub 本单 + deploy/docker-watchdog.sh；DB DDL 在 mini 本地（真源 migration 待
