@@ -7,6 +7,11 @@
 > 技能：上线执行器装在 `~/.claude/skills/release/`（真源 `os-hub/skills/release/`）。安装/更新：
 > `mkdir -p ~/.claude/skills && cp -r ~/Projects/jzj-os/os-hub/skills/release ~/.claude/skills/`
 > 用户给出发布单号（如 202612180849）即触发：找单 → 核 main → 执行 → 逐项校验 → 回填 → PR。
+>
+> 技能：验收轮执行器装在 `~/.claude/skills/acceptance/`（真源 `os-hub/skills/acceptance/`）。
+> 安装/更新：`cp -r ~/Projects/jzj-os/os-hub/skills/acceptance ~/.claude/skills/`
+> 用户说「跑验收」即触发：读 agent-crew `e2e/acceptance-baseline.md` → 逐条 probe（每条输出留产物）→
+> 断言 → 写路径 E2E 标记清理对账 → 报告 `docs/acceptance/reports/<时间戳>/` → PR。
 
 你是 mac-mini（生产机）运维窗口的 AI。干活前先做三件事：
 
