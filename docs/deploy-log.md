@@ -41,6 +41,36 @@
 
 ## 历史条目（新在上）
 
+## 202612190050 · 荐文/推荐接口挂 根因修复 + Docker 看门狗（发布单 202612190050，hotfix）
+- 版本：os-hub 本单 + deploy/docker-watchdog.sh；DB DDL 在 mini 本地（真源 migration 待
+  开发补 PR）
+- 根因：荐文调 recommend_articles → analysis 表 1456 万行 `GROUP BY doc_id MAX(id)`
+  无覆盖索引，全扫 1200 万行实测 >300s，MCP 60s 必超时——「一直挂，越来越挂」；
+  叠加 Docker daemon 第 4 次崩溃后 src-feeds 新「启动后冻死」模式（零日志 4h）。
+- 干了什么：①在线 DDL 加 idx_analysis_doc_status_id(doc_id,status,id)；②重启 src-feeds
+  清冻死态；③看门狗上线（60s：daemon 掉→open -a Docker；src-feeds 连续 2 次 unhealthy
+  →restart），部署副本 ~/data/bin/，launchd com.jzj.docker-watchdog。
+- 验证：EXPLAIN「Using index for group-by」；SQL >300s→6.55s；recommend_articles 返回
+  3 篇真实 5★ 文（18s）；search_docs 2.9s；agent 荐文链 29.3s 无降级话术（无可荐=去重
+  如实出口）；看门狗运行中并已真实抓到一次 daemon 瞬断。
+- 遗留：①开发侧：src-feeds migration 补索引 + 查询改写评估 + 启动冻死根因；②VM 12GB
+  用户手工；③看门狗 docker info 无超时待下一版；④com.jzj.docker-watchdog plist 未入 git
+  （文本已附发布单/真源目录说明）。
+
+
+## 202612182051 · 账务分析口令上 mini + 日报 cron 改 13:00 指引（发布单 202612182041）
+- 版本：os-hub `595efce`（PR #47/#48）/ agent-crew `583becb`（PR #25）
+- 干了什么：①「账务分析」口令上线——bills-analysis 六段全景只读规程（总支出环比/分类
+  占比/趋势/订阅/大额/预算，随手账独立不混算，零写路径），LIFE_RE 加窄词 账务分析|花哪|
+  花在哪儿；②cron 08:45→13:00 指引已入 usage.md（cron 本体待用户改）。
+- 验证：首跑遇 Docker daemon 第三崩（credi 断连六段暂缺，降级话术合规）→ 恢复后重跑
+  ASK-ANALYSIS-OK，六段全有货（150.57 元/环比 −98.5%/订阅 8 项 495.62 等），写路径措辞 0。
+- 额外：Docker daemon 2026-12-18 当天第二次退出（史上第三次）——VM 12GB 应办；
+  建议加 daemon 看门狗（待用户点头）。发布单 node -e 模板括号不平衡连续第三单。
+- 遗留：①微信「账务分析 外卖」「帮我分析一下这篇研报」及查账/日报复点待用户；②cron 13:00
+  用户手工改；③看门狗方案待用户拍板。
+
+
 ## 202612180934 · patrol-d6-v2（遮蔽告警 + 注入层规矩同步）上 mini（发布单 202612180849）
 - 版本：os-hub `36effd0`（PR #30 等文档批）/ agent-crew `da7d680`（PR #21 volumes 优先 + #20/#22 规矩）
 - 干了什么：①patrol resolveDb 二修（env → deploy/volumes 真源 → 兄弟 data/，兄弟命中而
