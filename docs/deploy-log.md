@@ -10,10 +10,10 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612192149**（场景补齐：生活复盘/复盘组合链/解析·订阅/账单分类 + 验收轮 skill，发布单 202612192129） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261219` · 观测栈 `20261216` |
-| os-hub | `a9464ad` |
-| agent-crew | `a8850e7`（军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+**生活复盘/复盘组合链/解析·订阅/账单分类**+ask() 路由 + v4 OTLP tracing，已上 mini） |
+| 最后部署时间戳 | **202612200148**（M2/M3 周复盘与目标循环，发布单 202612192230） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261220` · 观测栈 `20261216` |
+| os-hub | `68521ab` |
+| agent-crew | main `a8850e7`；mini 本地跑 `fix/acceptance-2026122001`（`521581b`，先斩后奏：验收夜修复——本地日期/dojo 输出契约/O3 sabotage，PR agent-crew#30 待合并，合并后 `git pull` 对齐）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+**M2/M3 周复盘/周窗口/点兵 OKR 行**+ask() 路由 + v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
@@ -40,6 +40,32 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612200148 · M2/M3 周复盘与目标循环上 mini + 全轮验收夜修复（发布单 202612192230）
+- 版本：agent-crew main `a8850e7`（PR #28/#29）/ os-hub `68521ab`（PR #56/#57）；
+  mini 本地另跑修复分支 `fix/acceptance-2026122001`（PR agent-crew#30 待合并，先斩后奏）
+- 干了什么：①life-weekly 生活周交数 skill + 事业周对账周窗口 + 路由（周复盘/复盘一周，
+  均拦在每日组合链前）+ 点兵 OKR 对账行；②龙虾 SOUL 重贴（4 硬规矩 + §5 周复盘/§6 定目标
+  /§7 激活触发），后追加 §5.2 三节硬性自查；③career 侧 .pi/mcp.json 挂 goals stdio
+  （COMPASS_DB 锚定 volumes 真库；龙虾侧 compass HTTP 8902 本就有）；④me-goals OpenSpec
+  提案未批（V8 check-in 落笔不可用，消费方降级口径齐）；⑤上线后全轮验收（核心集 12 条）
+  + 当晚修复。
+- 验证：V1–V7 全过（V8 待批另单）；龙虾「周复盘」全编排实录（取数三口→成文五节齐→
+  落档 lobster-weekly #6）；SOUL 复述核对 ✓。验收报告
+  `docs/acceptance/reports/202612200101/`：12 条 11✅1❌ → 修复后复验全绿（records
+  34/34、ops 15/15、MB/LR 双绿、上课正文完整）。
+- 验收夜修复（PR agent-crew#30）：①UTC 日期 bug（patrol/life-review/morning-brief 用
+  toISOString 算今天，本地 0–8 点错一天——与晨报 occurred_at 同族，教训统一：**本地窗口
+  一律 local-date.mjs，不碰 toISOString**）；②dojo-class 输出丢正文（存档有正文回复没有，
+  SKILL §4.5 硬契约）；③run-ops O3 sabotage 对 URL 型 MCP 空操作（假失败）。
+- 额外事故：**套件隔离被 mini .pi/mcp.json 硬编码路径覆盖 → 测试数据两批写进真库**
+  （steward events 8 行 + anchor c5/c6/i1/i2/w1/w2）——已先备份后删除（备份在验收产物
+  10-pollution-backup.txt），mcp.json 改 `${VAR:-真库}` 两态兼容。教训：**隔离类套件与
+  本地 mcp.json 的环境语义必须兼容（env 优先 + 默认真库），改 mcp.json 时想到 e2e**。
+- 遗留：①龙虾 cron「周复盘」周日 21:00 待用户配；②me-goals OpenSpec 待用户批（批准后
+  check-in 落笔另单）；③微信推送路径待 cron 配好后自然验证；④agent-crew#30 合并后
+  mini pull 对齐 main；⑤lesson_notes #13–#16 为验收期重复授课存档（k91 未 learned），
+  留存可清理。
 
 ## 202612192149 · 场景补齐（生活复盘/复盘组合链/解析订阅/账单分类）+ 验收轮 skill（发布单 202612192129）
 - 版本：agent-crew `a8850e7`（PR #26/#27）/ os-hub `a9464ad`（PR #52/#53/#54）

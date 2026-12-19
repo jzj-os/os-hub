@@ -1,0 +1,17 @@
+
+########## ask(1): 荐文 ##########
+本期 5 篇，已落对话档（id 37）：
+
+1. **做了三年企业AI，我越来越在意分寸** — 本期唯一 5 星。AI 建议的价值不在质量而在组织中的「分寸」：何时必执行、何时留人工裁量；「落地 AI 的真功夫在于流程减法」对 solo 开发者给自己的 agent 加规则前是好提醒。[doc:57149](https://www.huxiu.com/article/4914873.html)
+
+2. **2万亿美元的Anthropic，落下了算法铁幕** — 公开版 Claude「防研发」阉割：外部锁架构与算子优化知识、内部全速。直接关系你主力开发工具未来还能帮你做什么。[doc:57173](https://www.huxiu.com/article/4914906.html)
+
+3. **“本质哥”和张一鸣** — 拆「主观确信 vs 让判断接受现实检验」：完成项目只证明执行力，能独立发现机会、获客、定价才是创业能力。独立开发者自查用。[doc:57169](https://www.huxiu.com/article/4914900.html)
+
+4. **郑州短剧，一年散场** — AI 团队 2 万元成本替代 50 人剧组，一年冲垮靠低成本建起的产业基地。警示：建在低成本上的护城河最先被 AI 冲垮。[doc:57226](https://www.huxiu.com/article/4914975.html)
+
+5. **大清最后 27 年** — 收入涨 3 倍仍崩溃的财政拆解，三层账本 + 数据口径自查，兼作换脑子的历史读物。[doc:57224](https://www.huxiu.com/article/4914979.html)
+
+总述：硬筛 20 篇 4 星以上，剔除昨日已荐 5 篇与无新闻钩子的老牌仓库后挑选。confidence: high。
+########## ask(1) done, 797 chars ##########
+node /Users/jiangzhijian/.claude/jobs/c0acd9a0/tmp/ask-probe.mjs "荐文"  5.89s user 3.04s system 17% cpu 52.376 total

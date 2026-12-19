@@ -1,0 +1,6 @@
+
+########## ask(1): 巡检 ##########
+【巡检 · 2026-12-19】
+- 有 1 条冲动决策到了该做决定的时候（最晚 2026-12-20 16:45 前）。内容在 anchor 看板里，说「看冲动」可查。
+########## ask(1) done, 86 chars ##########
+node /Users/jiangzhijian/.claude/jobs/c0acd9a0/tmp/ask-probe.mjs "巡检" 2>  0.05s user 0.02s system 9% cpu 0.649 total

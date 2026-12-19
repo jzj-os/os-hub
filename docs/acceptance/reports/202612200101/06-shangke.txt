@@ -1,0 +1,7 @@
+
+########## ask(1): 上课 ##########
+小结已落库（本课要点存档，一课一条）。
+
+说明一下规矩：**我没资格替你判定懂没懂**。你下一句亲口说「懂了」，我才走门禁提交 `learned` 提议；说「没懂」，我换角度重讲，不原样重复。
+########## ask(1) done, 96 chars ##########
+node /Users/jiangzhijian/.claude/jobs/c0acd9a0/tmp/ask-probe.mjs "上课" 2>  5.40s user 2.75s system 19% cpu 42.780 total
