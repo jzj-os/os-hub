@@ -13,7 +13,7 @@
 | 最后部署时间戳 | **202612241335**（LLM 供应商切换：智谱 GLM → 火山云 Ark Kimi） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261224` · 观测栈 `20261216` |
 | os-hub | `d6b27d7` |
-| LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env`）；key 只在本地配置文件，不进 git |
+| LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env` / **agent 级 `~/.openclaw/agents/main/agent/models.json` 也必须同步，否则遮蔽全局配置**）；key 只在本地配置文件，不进 git。**Kimi 上下文 256k**，微信主会话超限时 `openclaw sessions compact <key> --max-lines N` 机械截断 |
 | agent-crew | mini 本地 main `e78bf01`（= origin/main `dffd8bb` + fca04b6 荐文格式 + 2d6ce84/e78bf01 模型切换，先斩后奏，PR agent-crew#32 待合并，合并后 pull 对齐；**os-hub #31「查待办」尚未进 mini 本地**）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3 周复盘/周窗口/点兵 OKR 行+ask() 路由 + v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
@@ -56,11 +56,19 @@
 - 验证：ark OpenAI 端点直连 200，`thinking:{type:disabled}` 被接受、reasoning_tokens=0
   （src-feeds 载荷形态无虞）；career ask（pi→anthropic 端点）/ life run-life.sh（查账带来源）/
   dojo 菜单 / 龙虾 openclaw agent（新会话）四路冒烟全过；src-feeds 容器 env 核实=ark/Kimi。
-- 注意：**Kimi 上下文 256k（glm-5.3-flash 是 1M）**——龙虾主会话历史大，会更早触发
-  compaction/overflow（冒烟实录：旧主会话直接 Context overflow，新会话正常）；陈旧 ark 条目
-  （旧 key `/api/coding/v3` deepseek-v4-flash）已被本次覆盖。
+- 注意：**Kimi 上下文 256k（glm-5.3-flash 是 1M）**——切换当天微信主会话即撞
+  Context overflow（45 万 tokens > 256k），处置实录见下。
+- 龙虾切换当天排障（13:35–14:05）：①微信主会话 450k tokens 超限 → LLM 摘要压缩因会话仍钉
+  死 glm（GLM key 已废）401 失败 → 改 `openclaw sessions compact <key> --max-lines 120`
+  机械截断（不调 LLM）→ 2.6 万 tokens；②「默认解析报 Provider ark auth issue、显式
+  --model 反而成功」根因：**agent 级 store `~/.openclaw/agents/main/agent/models.json` 里
+  残留陈旧 ark 条目（旧 key `/api/coding/v3` deepseek-v4-flash）遮蔽全局 openclaw.json**
+  → 同步改为新 key + `/api/plan/v3` + Kimi（备份 models.json.bak-glm-20261224）+ gateway
+  restart；③真会话切模型用 `openclaw agent --session-key <完整 key> --model ark/Kimi-K3.2-Flash`
+  （`--session-id` 会误开 `explicit:` 新会话，不落到真会话——排障时实踩）。复验：微信主会话
+  默认解析回复 `ark/Kimi-K3.2-Flash` ✓、25971 tokens ✓。
 - 遗留：PR agent-crew#32 待用户合并（合并后 mini pull 对齐，os-hub #31「查待办」一并进来）；
-  龙虾主会话如报 Context overflow 需 /reset 或等自动 compaction。
+  `agent:main:main` 会话仍记 glm 元数据（下次使用时按 config 默认走 Kimi，如报错 /reset 即可）。
 
 ## 202612200148 · M2/M3 周复盘与目标循环上 mini + 全轮验收夜修复（发布单 202612192230）
 - 版本：agent-crew main `a8850e7`（PR #28/#29）/ os-hub `68521ab`（PR #56/#57）；
