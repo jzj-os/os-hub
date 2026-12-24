@@ -10,17 +10,18 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612200148**（M2/M3 周复盘与目标循环，发布单 202612192230） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261220` · 观测栈 `20261216` |
-| os-hub | `68521ab` |
-| agent-crew | main `a8850e7`；mini 本地跑 `fix/acceptance-2026122001`（`521581b`，先斩后奏：验收夜修复——本地日期/dojo 输出契约/O3 sabotage，PR agent-crew#30 待合并，合并后 `git pull` 对齐）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+**M2/M3 周复盘/周窗口/点兵 OKR 行**+ask() 路由 + v4 OTLP tracing |
+| 最后部署时间戳 | **202612241335**（LLM 供应商切换：智谱 GLM → 火山云 Ark Kimi） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261224` · 观测栈 `20261216` |
+| os-hub | `d6b27d7` |
+| LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env`）；key 只在本地配置文件，不进 git |
+| agent-crew | mini 本地 main `e78bf01`（= origin/main `dffd8bb` + fca04b6 荐文格式 + 2d6ce84/e78bf01 模型切换，先斩后奏，PR agent-crew#32 待合并，合并后 pull 对齐；**os-hub #31「查待办」尚未进 mini 本地**）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3 周复盘/周窗口/点兵 OKR 行+ask() 路由 + v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
 | 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | Langfuse 项目 | **personal-os**（2026-12-17 由 career 更名，org-personal-os / proj-career 不变） |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
-| src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
+| src-feeds | 容器 `jzj-src-feeds`，LLM=火山云 Kimi-K3.2-Flash（`thinking:{type:disabled}` 火山云接受，已实测）；检索索引出进程重建 |
 | 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
 
 ## 记账规矩（所有 AI 操作者必读）
@@ -40,6 +41,26 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612241335 · LLM 供应商切换：智谱 GLM → 火山云 Ark Kimi-K3.2-Flash（用户直接指令，无发布单，补账口径）
+- 版本：agent-crew mini 本地 main `e78bf01`（PR agent-crew#32 待合并，先斩后奏）/ os-hub `d6b27d7`
+- 干了什么：GLM key 作废前全面切火山云 Ark（model=Kimi-K3.2-Flash）。**此前已由用户/另一会话完成**：
+  deploy `.env`（LLM_* 三项+src-feeds 容器重启）、`~/.pi/agent/models.json`（volcano provider，
+  anthropic 端点 `/api/plan`，字面量 key，备份 models.json.bak-glm-20261224）、run.sh/run-ops.sh
+  （commit 2d6ce84，本地未推）。**本次补齐**：①run-dojo.sh/run-life.sh 补切（2d6ce84 漏改，
+  commit e78bf01）；②龙虾 openclaw.json：ark provider 换新 key + 端点 `/api/plan/v3` +
+  Kimi-K3.2-Flash，default primary `glm/glm-5.3-flash`→`ark/Kimi-K3.2-Flash`，**glm provider
+  整块删除**（备份 openclaw.json.bak-glm-20261224；bailian 托管的 glm-5/glm-4.7 条目走阿里
+  key，非智谱，未动）+ gateway restart；③PR agent-crew#32 收拢 fca04b6（荐文 doc:id 格式，
+  用户 12-22 提交）+ 2d6ce84 + e78bf01。
+- 验证：ark OpenAI 端点直连 200，`thinking:{type:disabled}` 被接受、reasoning_tokens=0
+  （src-feeds 载荷形态无虞）；career ask（pi→anthropic 端点）/ life run-life.sh（查账带来源）/
+  dojo 菜单 / 龙虾 openclaw agent（新会话）四路冒烟全过；src-feeds 容器 env 核实=ark/Kimi。
+- 注意：**Kimi 上下文 256k（glm-5.3-flash 是 1M）**——龙虾主会话历史大，会更早触发
+  compaction/overflow（冒烟实录：旧主会话直接 Context overflow，新会话正常）；陈旧 ark 条目
+  （旧 key `/api/coding/v3` deepseek-v4-flash）已被本次覆盖。
+- 遗留：PR agent-crew#32 待用户合并（合并后 mini pull 对齐，os-hub #31「查待办」一并进来）；
+  龙虾主会话如报 Context overflow 需 /reset 或等自动 compaction。
 
 ## 202612200148 · M2/M3 周复盘与目标循环上 mini + 全轮验收夜修复（发布单 202612192230）
 - 版本：agent-crew main `a8850e7`（PR #28/#29）/ os-hub `68521ab`（PR #56/#57）；
