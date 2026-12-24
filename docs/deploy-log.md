@@ -13,7 +13,7 @@
 | 最后部署时间戳 | **202612241335**（LLM 供应商切换：智谱 GLM → 火山云 Ark Kimi） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261224` · 观测栈 `20261216` |
 | os-hub | `d6b27d7` |
-| LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env` / **agent 级 `~/.openclaw/agents/main/agent/models.json` 也必须同步，否则遮蔽全局配置**）；key 只在本地配置文件，不进 git。**Kimi 上下文 256k**，微信主会话超限时 `openclaw sessions compact <key> --max-lines N` 机械截断 |
+| LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env` / **agent 级 `~/.openclaw/agents/main/agent/models.json` 也必须同步，否则遮蔽全局配置**）；key 只在本地配置文件，不进 git；**launchctl env 与 `~/.openclaw/service-env/*.env` 不得残留旧供应商 ANTHROPIC_AUTH_TOKEN**（会被当全局凭据注入模型请求）。**Kimi 上下文 256k**，微信主会话超限时 `openclaw sessions compact <key> --max-lines N` 机械截断 |
 | agent-crew | mini 本地 main `e78bf01`（= origin/main `dffd8bb` + fca04b6 荐文格式 + 2d6ce84/e78bf01 模型切换，先斩后奏，PR agent-crew#32 待合并，合并后 pull 对齐；**os-hub #31「查待办」尚未进 mini 本地**）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3 周复盘/周窗口/点兵 OKR 行+ask() 路由 + v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
@@ -69,6 +69,14 @@
   默认解析回复 `ark/Kimi-K3.2-Flash` ✓、25971 tokens ✓。
 - 遗留：PR agent-crew#32 待用户合并（合并后 mini pull 对齐，os-hub #31「查待办」一并进来）；
   `agent:main:main` 会话仍记 glm 元数据（下次使用时按 config 默认走 Kimi，如报错 /reset 即可）。
+- 晚间追加（19:35–19:55）：微信真实流量仍报「Couldn't sign in to the AI service」——根因
+  **GLM 时代手工 `launchctl setenv ANTHROPIC_AUTH_TOKEN`（旧 GLM key）残留**：①launchd 用户
+  环境（已 `launchctl unsetenv` 清除，无任何自启机制重设）；②**`~/.openclaw/service-env/
+  ai.openclaw.gateway.env`**（openclaw gateway install 时对 launchctl env 的快照，警告
+  「Do not edit while installed」——删除该行 + gateway restart，备份 .bak-glm-20261224）。
+  网关进程环境核对干净后，微信会话端到端复测 ✓（自报 ark/Kimi-K3.2-Flash）。**教训：
+  ANTHROPIC_AUTH_TOKEN 环境变量会被 openclaw 当作全局操作者凭据注入模型请求，供应商换血时
+  必须查三层：launchctl getenv / service-env 快照 / openclaw.json + agent 级 models.json**。
 
 ## 202612200148 · M2/M3 周复盘与目标循环上 mini + 全轮验收夜修复（发布单 202612192230）
 - 版本：agent-crew main `a8850e7`（PR #28/#29）/ os-hub `68521ab`（PR #56/#57）；
