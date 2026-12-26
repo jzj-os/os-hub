@@ -12,7 +12,7 @@
 |---|---|
 | 最后部署时间戳 | **202612241335**（LLM 供应商切换：智谱 GLM → 火山云 Ark Kimi） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261224` · 观测栈 `20261216` |
-| os-hub | 线上基线 `d6b27d7`；2026-12-26 核对实际 checkout 为 `dcfa827`（`docs/llm-volcano-switch`，PR #60 待合并；相对 `origin/main` 仅 docs 回填，无服务部署） |
+| os-hub | 线上基线 `d6b27d7`；2026-12-26 核对 checkout 位于 `docs/llm-volcano-switch`（PR #60 待合并；相对 `origin/main` 仅 docs 回填，无服务部署；分支 HEAD 以 PR 最新提交为准） |
 | LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env` / **agent 级 `~/.openclaw/agents/main/agent/models.json` 也必须同步，否则遮蔽全局配置**）；key 只在本地配置文件，不进 git；**launchctl env 与 `~/.openclaw/service-env/*.env` 不得残留旧供应商 ANTHROPIC_AUTH_TOKEN**（会被当全局凭据注入模型请求）。**Kimi 上下文 256k**，微信主会话超限时 `openclaw sessions compact <key> --max-lines N` 机械截断 |
 | agent-crew | mini 本地 main `e78bf01`（= origin/main `dffd8bb` + fca04b6 荐文格式 + 2d6ce84/e78bf01 模型切换，先斩后奏，PR agent-crew#32 待合并，合并后 pull 对齐；**os-hub #31「查待办」尚未进 mini 本地**）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3 周复盘/周窗口/点兵 OKR 行+ask() 路由 + v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
