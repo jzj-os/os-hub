@@ -159,6 +159,8 @@ src-feeds 注意：启动前 `set -a && source .env && set +a`（CLAUDE.md 有�
 | `CURATOR_BASE_URL` | deputy | feed-curator 地址，默认 `127.0.0.1:9003` | 默认 | ❓ |
 | `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_DISABLE_THINKING` | feed-curator | 判定管线 LLM 供应商（OpenAI chat/completions 兼容）；mac-mini 现用智谱 GLM `glm-5.3-flash` + 禁思考（推理型模型防 JSON 截断） | 不配置（DeepSeek 默认） | 已配置 ✅（2026-12-14，key 与军情处 pi models.json 同源） |
 | `ANTHROPIC_AUTH_TOKEN` | agent-crew（pi 助理凭据） | 智谱 API key，经 `~/.pi/agent/models.json` 的 zhipu provider `$ANTHROPIC_AUTH_TOKEN` 插值读取；**pi 不认 `ANTHROPIC_BASE_URL`**（会直打官方 API 报 403），base URL 只能写在 models.json 里（deploy-mac-mini.md §11.1 环境档案） | shell 环境已有 ✅ | ❓ 待配（launchctl setenv 或 launchd plist） |
+| `RL_MONITOR_SNAPSHOT` | src-gigs（gigs 只读 MCP / worker / CLI） | RL 监测快照文件的绝对路径。留空用平台默认：macOS `~/Library/Application Support/RLMonitor/latest.json`，其他 `~/.local/share/rl-monitor/latest.json`。采集机（worker）写、同机 MCP 直接读；跨机部署时 mini 上的 MCP 把它指向同步来的脱敏副本。**不要设置 `RL_MONITOR_NOW`**（仅测试固定时钟，留着会让过期检测失效）。2026-12-27 代码已实现，待部署 | 默认路径（未部署） | ❓ 待部署时配置 |
+
 
 各仓库其余 env（DB URL、API key）见各自 `.env.example`，不入本表。
 
