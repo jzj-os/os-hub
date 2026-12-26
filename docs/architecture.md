@@ -70,7 +70,7 @@ src-  src-feeds 资讯   src-gigs 商机   src-bills 账单   src-we-mp-rss / RS
 | me-life | steward | 生活（运动、饮食、身体、通勤、消费汇总） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8901 | stdio |
 | me-mind | anchor | 心理（打卡、压力、模式、冲动） | 生活助理 | Py + FastAPI + fastmcp | SQLite | 8903 | stdio |
 | src-feeds | feed-curator | 资讯 | 事业助理 | Py 3.14 + 官方 mcp SDK | MySQL | 9003 | HTTP |
-| src-gigs | order-scout | 商机与接单 | 事业助理 | TS pnpm monorepo + Prisma | Postgres | 3100 | 无（计划加只读 MCP） |
+| src-gigs | order-scout | 商机与接单 | 事业助理 | TS pnpm monorepo + Prisma | Postgres | 3100 | stdio（gigs，只读 `query_rl`；2026-12-27 代码已实现，待部署验收） |
 | src-bills | credi-insights | 信用卡账单 | 生活助理（经 me-life） | Next.js + Prisma | MySQL | 3000 | stdio |
 | src-we-mp-rss | we-mp-rss | 公众号 RSS（上游 fork，保留原项目名） | 事业助理（经 src-feeds） | Py | MySQL | 9001 | 无 |
 
@@ -108,6 +108,7 @@ src-  src-feeds 资讯   src-gigs 商机   src-bills 账单   src-we-mp-rss / RS
 | 端到端测试 | ✅ 已落地但形态不同：bash harness + 断言剧本（agent-crew `e2e/`，真 MCP + 真库种删数据），不是 SDK 驱动 + LLM 评分 |
 | Langfuse trace | ◐ 部署物与埋点已落地（自托管 compose `deploy/langfuse/`；龙虾走原生 OTLP 插件直连，pi 助理走 tracing extension），mini 上线待执行 |
 | OpenViking 记忆 | ❌ 未接；当前「记忆」真源 = me-todo（待办/学习/问答）+ 各看板 DB，agent 无会话外记忆 |
+| 战机哨（RL 专家平台机会查询，src-gigs 只读 MCP） | ◐ 代码已实现（2026-12-27）：src-gigs 契约 / 持久化 / 采集框架 / 只读 MCP `gigs`，agent-crew 的 Skill、路由、E2E；端到端 R1–R7 真实模型通过。**尚未部署**；两站登录后的页面待负责人现场核对，详见 [rl-monitor.md](rl-monitor.md) |
 | me-goals 目标循环 | ❌ 未开始（P3） |
 | 生活循环（晨报/周复盘） | ◐ 晨报已可手动触发（军情+作战拼接）；龙虾 cron 与周复盘未配 |
 

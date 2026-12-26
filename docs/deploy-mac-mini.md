@@ -285,3 +285,26 @@ Langfuse 自身遥测关闭。
 **备份/升级**：数据在命名卷，升级 `docker compose up -d --pull always`；
 排障需要连库时 pg 走 `127.0.0.1:5433`。停用：`docker compose down`（保留数据），
 `down -v` 才删数据。
+
+## 14. 战机哨（RL 监测）部署（2026-12-27 代码就绪，未部署）
+
+代码状态：三个仓库的 `feat/rl-monitor` 分支已实现并测试，**尚未合并 main、尚未部署**；合并前不得部署（§4 发布一律从 main）。设计与验收见 [rl-monitor.md](rl-monitor.md)，接口契约见 src-gigs `docs/design/10-rl-monitor.md`。
+
+部署形态（分两种情况，先核实龙虾实际运行位置）：
+
+- **采集机（本机 MacBook）**：运行浏览器、src-gigs worker、PostgreSQL。`pnpm db:migrate`（新增 RL 表）→ `pnpm cli rl:account add <site>` 绑定账号 → `pnpm cli rl:login <site>` 由本人登录 → `pnpm cli rl:check` 确认能读到项目与通知 → `pnpm cli rl:schedule <site> on` 开启调度（默认关闭；上海时间 08:00–23:00）。worker 每轮结束原子替换 `RL_MONITOR_SNAPSHOT`（默认 `~/Library/Application Support/RLMonitor/latest.json`）。
+- **同机模式（龙虾与采集机是同一台）**：事业助理直接读默认路径，无需同步。**先交付这一种。**
+- **分机模式（龙虾在 mini）**：只有在已有授权 SSH 通道时才做——用 SFTP 把脱敏快照同步到 mini 的 `~/.local/share/rl-monitor/latest.json`（先写临时文件再原子替换，拒绝旧版本覆盖）；mini 上安装 src-gigs 的 MCP 构建产物（`pnpm --filter @os/mcp build` → `apps/mcp/dist/main.cjs`，单文件、不依赖 node_modules），`.pi/mcp.json` 里注册为 `gigs` 并用 `RL_MONITOR_SNAPSHOT` 指向副本。**不要**把浏览器、数据库或登录凭据复制到 mini。断线时 MCP 会报告快照过期。
+
+前置条件：两站（TalentsAI、晓天睿士）登录后的页面尚未现场核对，适配器对项目大厅 / 通知 / 账号识别点保持「待验」——部署后采集只会如实报告待验或未登录，不会读到项目。**先完成现场核对再开启调度。**
+
+排障：
+
+| 现象 | 处置 |
+|---|---|
+| 事业助理答「战机哨数据不可用」 | MCP 进程读不到快照：核对 worker 是否在跑、`RL_MONITOR_SNAPSHOT` 是否指向正确文件（看 `pnpm cli rl:report`） |
+| 答「数据已过期」 | 快照超过 30 分钟没更新：看 worker 日志的 `rl-monitor 一轮完成`，或账号是否在限流退避 / 登录暂停（`pnpm cli rl:account list`） |
+| 某站一直是 `待现场核对` / `identity_unknown` | 适配器的识别点或列表入口未核实：负责人登录后由实现者依据真实页面补齐 |
+| `无法启动Edge浏览器` | 该平台要求 Edge：安装 Edge，或保持该站不启用；不会用 Chrome 代查 |
+
+回滚：先停调度（`pnpm cli rl:schedule <site> off`，或直接停 worker），再移除 `.pi/mcp.json` 里的 `gigs` 挂载，最后回退 agent-crew 的专用路由；保留数据库里的历史数据与快照文件。
