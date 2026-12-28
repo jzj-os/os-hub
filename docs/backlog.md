@@ -7,7 +7,7 @@
 
 ## 立项与工作区约定（Orca）
 
-一条 REQ 对应一个 Orca 工作区：聊清楚 → 入池（待立项）→ 建工作区（进行中）→ PR 合入 main（已完成）。
+一条 REQ 对应一个 Orca 工作区：聊清楚 → 入池（待立项）→ 建工作区（进行中）→ PR 合入 main（已完成）→ 默认观察三天 → 人工确认清理。
 
 | 项 | 格式 | 示例 |
 |---|---|---|
@@ -15,30 +15,11 @@
 | 分支名 | `<type>/req-<编号>-<简述>` | `feat/req-005-gate-framework` |
 
 - 日期为立项日，只放工作区名；分支名不放日期。`<type>` 取 `feat` / `fix` / `chore` / `docs`，全小写 ASCII。
-- 从各仓 `main` 起，不基于其他需求分支；显式传 `--branch`，不让 Orca 从中文工作区名派生。
-- 默认基线会跟随主 checkout 的当前分支；主 checkout 不在 main 上时，显式加 `--base-branch origin/main`。
-- jzj-os 的成员仓不是独立 repo，统一用 `--project` + `--member` 建；多仓需求只带相关成员，单仓需求带一个成员。
-- 立项时在条目里补上工作区名与分支名。
-- 合入后工作区即可删（`orca worktree rm --worktree '<selector>' --json`，有未提交改动会拒绝）；观察期看 main，不依赖 worktree。
+- 从各仓 `origin/main` 起，不基于其他需求分支；所有需求工作区都包含 `os-hub`，再加入实际受影响的成员仓。
+- 创建工作区、启动 Agent、删除工作区前都要人工确认；删除前核对 PR、Git 状态和运行中的 Agent，绝不擅自 `--force`。
+- PR 合入后将工作区标为 `completed`，默认保留三天观察；观察期看 main，回滚靠 revert 或修复 PR。
+- 具体入池、立项、收尾和清理步骤使用 `/jzj-os-req`；Orca 命令只在 `skills/jzj-os-req/SKILL.md` 维护，避免两份流程漂移。
 - 合入、发布规矩见 `CLAUDE.md`：一律 PR、用户本人合并、发布只从 main。
-
-建工作区命令模板（在 `~/orca/workspaces/需求管理` 下执行）：
-
-```bash
-# 多仓需求（只带相关 --member）
-orca worktree create --project repo:f5321af9-a488-4e8d-a8ea-b62fe3a1b540 \
-  --name 'REQ-005 20261228 门禁框架' \
-  --branch feat/req-005-gate-framework \
-  --member os-hub --member me-todo \
-  --agent claude --prompt '做 os-hub/docs/backlog.md 的 REQ-005：<一句话>' --json
-
-# 单仓需求
-orca worktree create --project repo:f5321af9-a488-4e8d-a8ea-b62fe3a1b540 \
-  --name 'REQ-005 20261228 门禁框架' \
-  --branch feat/req-005-gate-framework \
-  --member me-todo \
-  --agent claude --prompt '做 os-hub/docs/backlog.md 的 REQ-005：<一句话>' --json
-```
 
 ---
 
