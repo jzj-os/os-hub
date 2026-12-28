@@ -12,9 +12,9 @@
 |---|---|
 | 最后部署时间戳 | **202612261653**（龙虾 Ark runtime auth profile 修复；无代码部署/无重启） |
 | 部署版本 | 服务层 `20261214` · agent 层 `20261224` · 观测栈 `20261216` |
-| os-hub | 线上基线 `d6b27d7`；2026-12-26 核对 checkout 位于 `docs/llm-volcano-switch`（PR #60 待合并；相对 `origin/main` 仅 docs 回填，无服务部署；分支 HEAD 以 PR 最新提交为准） |
+| os-hub | main `f28d27c`；202612281825 执行结果回填于 `docs/202612281825-release-result`（PR 待合并） |
 | LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env` / **agent 级 `~/.openclaw/agents/main/agent/models.json` 也必须同步，否则遮蔽全局配置**；OpenClaw 2026.12.12 还需用 `openclaw models status` 核对 **runtime effective auth profile == models.json**（SQLite profile 优先，2026-12-26 实踩））；key 只在本地配置文件，不进 git；**launchctl env 与 `~/.openclaw/service-env/*.env` 不得残留旧供应商 ANTHROPIC_AUTH_TOKEN**（会被当全局凭据注入模型请求）。**Kimi 上下文 256k**，微信主会话超限时 `openclaw sessions compact <key> --max-lines N` 机械截断 |
-| agent-crew | mini 本地 main `e78bf01`（= origin/main `dffd8bb` + fca04b6 荐文格式 + 2d6ce84/e78bf01 模型切换，先斩后奏，PR agent-crew#32 待合并，合并后 pull 对齐；**os-hub #31「查待办」尚未进 mini 本地**）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3 周复盘/周窗口/点兵 OKR 行+ask() 路由 + v4 OTLP tracing |
+| agent-crew | mini main `2348fe3`（含 #31 查待办、#32 火山云切换、#34 军情日报）；**202612281825 在 V4 失败，未重启 gateway，未判定上线**；回滚 PR #35 待合并，合并前新版人设/规程仍在 main checkout，需按单尽快回滚并重载。既有军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3+ask() 路由+v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
@@ -41,6 +41,13 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612281839 · 202612281825-intel-daily 上线失败（V4）+ 回滚 PR 待合并
+- 版本：os-hub 发布前 main `ed7010b` → 发布后 `f28d27c`；agent-crew `e78bf01` → `2348fe3`。#34/#62 与历史 #32/#60 均已合并；两仓最终 main 干净且 HEAD == origin/main。
+- 干了什么：经用户授权将两个未跟踪文件原样移至本机备份后切回 main、SSH 快进拉取；发布前无活跃心跳/晨报。未改库表、容器、MCP、模型或 cron。
+- 验证：V1 ✅；V2 语法 + 7 条路由 PASS；V3 晨报 11 断言全绿；**V4 ❌**。E10 首次因测试默认旧 `zhipu/glm` 失败，按单以 `CAREER_MODEL_ARGS=--provider volcano --model Kimi-K3.2-Flash` 重跑后模型生成两题及直链，但新增段含「相对试点计划的实测增量」，触发禁止旧计划进入新增段的断言，未输出 `E10 PASS`。V5 未执行、V6 待观察；**未重启 gateway，本单未上线**。
+- 回滚：按单对 #34 merge `1c682b1` 做 `git revert -m 1`，回滚提交 `4c10e40`，已开 **agent-crew PR #35**；mini 已切回 main `2348fe3`，回滚尚未生效，待用户合并后同步 main、重载 gateway 并核对原晨报三段和记账日报。
+- 遗留：①用户合并 #35 后完成回滚验证；②后续修复测试默认 provider 与 E10 断言语义，再出新单；③V5/V6 不补勾；④前置文件备份在 `~/data/backups/release-202612281825-preflight-20261228-183621/`。
 
 ## 202612261653 · 龙虾 Ark 实际生效 auth profile 修复（用户直接指令排障，无发布单）
 - 版本：OpenClaw `2026.12.12`；无代码部署、无容器变更、无 gateway 重启。
