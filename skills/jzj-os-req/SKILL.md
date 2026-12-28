@@ -1,6 +1,6 @@
 ---
 name: jzj-os-req
-description: jzj-os 工程需求生命周期协调器。仅当用户明确提到 jzj-os、REQ-xxx，或在 jzj-os 需求管理工作区中要求「需求入池、立项、收尾、清理」时使用：维护 os-hub/docs/backlog.md，按约定创建和管理 Orca 工作区。语境不明确时先确认项目，绝不套用到 htinns、puhua 等其他项目。
+description: jzj-os 工程需求生命周期协调器。仅当用户明确提到 jzj-os，或当前位于 jzj-os 需求管理工作区且 REQ-xxx 能在 os-hub/docs/backlog.md 中匹配时，用于「需求入池、立项、收尾、清理」：维护需求真源，按约定创建和管理 Orca 工作区。裸 REQ-xxx 或项目语境不明确时先确认项目，绝不套用到 htinns、puhua 等其他项目。
 ---
 
 # jzj-os 需求生命周期（jzj-os-req）
@@ -21,8 +21,9 @@ description: jzj-os 工程需求生命周期协调器。仅当用户明确提到
 1. 运行 `orca skills get orca-cli`，遵循当前 Orca 版本指南。
 2. 运行 `orca project list --json`，按 `displayName == "jzj-os"` 找项目：
    - 唯一命中：使用返回的 `id`，不得写死本机 ID。
-   - 零条或多条：列出结果，请用户选择后再继续。
-3. 读取 `origin/main` 最新的 `os-hub/docs/backlog.md`；编号、状态、命名均以真源为准。
+   - 零条：停止，报告 jzj-os 项目未加入或未完成 setup；不猜 ID、不创建工作区。
+   - 多条：列出每条的 ID、来源路径与 host，请用户选择。
+3. 在 os-hub 执行 `git fetch origin --prune`；只有成功后才读取 `origin/main:docs/backlog.md`。编号、状态、命名均以该版本为准。
 4. 使用 Orca 返回的精确 worktree selector；不得自行拼接 selector。
 
 ## 1. 入池
@@ -30,8 +31,8 @@ description: jzj-os 工程需求生命周期协调器。仅当用户明确提到
 适用：记录新想法，状态为 `待立项`。
 
 1. 和用户聊清一句话需求、动机、边界与待定项。
-2. 取现有最大 REQ 编号 + 1，补零三位。
-3. 展示完整条目草稿，用户确认后再写：
+2. 在已 fetch 的 `origin/main:docs/backlog.md` 中取最大 REQ 编号 + 1，补零三位。
+3. 展示完整条目草稿，用户确认后再次 `git fetch origin --prune` 并重读 `origin/main:docs/backlog.md`；如果编号已被占用，重新编号并请用户确认。确认后再写：
 
 ```markdown
 ## REQ-00X · 标题
@@ -46,7 +47,7 @@ description: jzj-os 工程需求生命周期协调器。仅当用户明确提到
 ### 边界与待定
 ```
 
-4. 在 os-hub 建 `docs/req-00X-backlog` 分支，提交、push、开 PR，然后停下等待用户合并。
+4. 从刚 fetch 的 `origin/main` 显式创建 os-hub 分支 `docs/req-00X-backlog`（等价于 `git switch -c docs/req-00X-backlog origin/main`），提交、push、开 PR，然后停下等待用户合并；不得从当前功能分支切出。
 
 ## 2. 立项
 
@@ -63,6 +64,8 @@ description: jzj-os 工程需求生命周期协调器。仅当用户明确提到
 - `type` 取 `feat`、`fix`、`chore`、`docs`；分支名使用小写 ASCII。
 - 显式使用 `--branch` 和 `--base-branch origin/main`，不继承主 checkout 的功能分支。
 - 所有需求工作区都包含 `os-hub`，以便 Agent 读取 REQ 真源；再加入实际受影响的成员仓。
+- 创建前对每个选中的成员仓执行 `git fetch origin --prune`；任一失败就停止，不使用过期基线。
+- REQ 默认是独立需求，使用 `--no-parent`；只有用户明确要求关联父工作区时，才改用 Orca 返回的精确 parent selector，并在确认计划中显示。
 
 ### 创建前确认门
 
@@ -73,7 +76,8 @@ REQ：REQ-005
 工作区：REQ-005 20261228 门禁框架
 分支：feat/req-005-gate-framework
 成员：os-hub、me-todo
-基线：origin/main
+基线：origin/main（已逐仓 fetch）
+父工作区：无（独立需求）
 Agent：启动 Claude / 暂不启动
 ```
 
@@ -84,6 +88,7 @@ orca worktree create --project '<project id from project list>' \
   --name 'REQ-005 20261228 门禁框架' \
   --branch feat/req-005-gate-framework \
   --base-branch origin/main \
+  --no-parent \
   --member os-hub --member me-todo \
   --agent claude --prompt '读取 os-hub/docs/backlog.md，处理 REQ-005：<一句话>' --json
 ```
@@ -109,12 +114,12 @@ orca worktree create --project '<project id from project list>' \
 
 适用：观察期结束，或用户明确要求立即清理。
 
-删除前必须用 `orca worktree show` / `orca worktree ps` 和 Git 核对：
+删除前必须用 `orca worktree show` / `orca worktree ps` 和 Git 核对，并在真正删除前立即重查一次：
 
 - 精确 selector 与 REQ、路径、分支相符；
 - 相关 PR 已合入；
-- 没有未提交或未推送的工作；
-- 没有仍在工作的 Agent；
+- 枚举工作区的每个成员仓，逐仓检查未提交、未跟踪和未推送的工作；
+- 用精确 selector 列出 Agent 与终端；只要仍有运行、等待、阻塞或空闲会话，就默认阻止删除；如需停止，必须在确认摘要中逐项列出并取得用户授权；
 - 观察截止日已到，或用户明确要求跳过。
 
 向用户展示检查结果和将要删除的精确工作区，得到明确确认后才执行：
