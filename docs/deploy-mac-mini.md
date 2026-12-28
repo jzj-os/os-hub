@@ -292,7 +292,7 @@ Langfuse 自身遥测关闭。
 
 部署形态（分两种情况，先核实龙虾实际运行位置）：
 
-- **采集机（本机 MacBook）**：运行浏览器、src-gigs worker、PostgreSQL。`pnpm db:migrate`（新增 RL 表）→ `pnpm cli rl:account add <site>` 绑定账号 → `pnpm cli rl:login <site>` 由本人登录 → `pnpm cli rl:check` 确认能读到项目与通知 → `pnpm cli rl:schedule <site> on` 开启调度（默认关闭；上海时间 08:00–23:00）。worker 每轮结束原子替换 `RL_MONITOR_SNAPSHOT`（默认 `~/Library/Application Support/RLMonitor/latest.json`）。
+- **采集机（本机 MacBook）**：运行浏览器、src-gigs worker、PostgreSQL。`pnpm db:migrate`（新增 RL 表）→ `pnpm cli rl:account add <site>` 绑定账号 → `pnpm cli rl:login <site> --wait` 由本人登录（页面自动离开登录页即判定成功；也可不加 `--wait`，登录后回终端按回车）→ `pnpm cli rl:check` 确认能读到项目与通知 → `pnpm cli rl:schedule <site> on` 开启调度（默认关闭；上海时间 08:00–23:00）。CLI 会自动读取仓库根目录的 `.env`。朗慧的项目列表公开可读，不需要登录。worker 每轮结束原子替换 `RL_MONITOR_SNAPSHOT`（默认 `~/Library/Application Support/RLMonitor/latest.json`）。
 - **同机模式（龙虾与采集机是同一台）**：事业助理直接读默认路径，无需同步。**先交付这一种。**
 - **分机模式（龙虾在 mini）**：只有在已有授权 SSH 通道时才做——用 SFTP 把脱敏快照同步到 mini 的 `~/.local/share/rl-monitor/latest.json`（先写临时文件再原子替换，拒绝旧版本覆盖）；mini 上安装 src-gigs 的 MCP 构建产物（`pnpm --filter @os/mcp build` → `apps/mcp/dist/main.cjs`，单文件、不依赖 node_modules），`.pi/mcp.json` 里注册为 `gigs` 并用 `RL_MONITOR_SNAPSHOT` 指向副本。**不要**把浏览器、数据库或登录凭据复制到 mini。断线时 MCP 会报告快照过期。
 
