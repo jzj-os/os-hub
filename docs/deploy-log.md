@@ -10,17 +10,18 @@
 
 | 项 | 值 |
 |---|---|
-| 最后部署时间戳 | **202612200148**（M2/M3 周复盘与目标循环，发布单 202612192230） |
-| 部署版本 | 服务层 `20261214` · agent 层 `20261220` · 观测栈 `20261216` |
-| os-hub | `68521ab` |
-| agent-crew | main `a8850e7`；mini 本地跑 `fix/acceptance-2026122001`（`521581b`，先斩后奏：验收夜修复——本地日期/dojo 输出契约/O3 sabotage，PR agent-crew#30 待合并，合并后 `git pull` 对齐）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+**M2/M3 周复盘/周窗口/点兵 OKR 行**+ask() 路由 + v4 OTLP tracing |
+| 最后部署时间戳 | **202612261653**（龙虾 Ark runtime auth profile 修复；无代码部署/无重启） |
+| 部署版本 | 服务层 `20261214` · agent 层 `20261224` · 观测栈 `20261216` |
+| os-hub | 线上基线 `d6b27d7`；2026-12-26 核对 checkout 位于 `docs/llm-volcano-switch`（PR #60 待合并；相对 `origin/main` 仅 docs 回填，无服务部署；分支 HEAD 以 PR 最新提交为准） |
+| LLM 供应商 | **火山云 Ark Kimi-K3.2-Flash**（2026-12-24 起，智谱 GLM key 已废）：pi=anthropic 兼容端点 `/api/plan`（`~/.pi/agent/models.json`，volcano provider）；龙虾+src-feeds=OpenAI 兼容端点 `/api/plan/v3`（openclaw.json ark provider / deploy `.env` / **agent 级 `~/.openclaw/agents/main/agent/models.json` 也必须同步，否则遮蔽全局配置**；OpenClaw 2026.12.12 还需用 `openclaw models status` 核对 **runtime effective auth profile == models.json**（SQLite profile 优先，2026-12-26 实踩））；key 只在本地配置文件，不进 git；**launchctl env 与 `~/.openclaw/service-env/*.env` 不得残留旧供应商 ANTHROPIC_AUTH_TOKEN**（会被当全局凭据注入模型请求）。**Kimi 上下文 256k**，微信主会话超限时 `openclaw sessions compact <key> --max-lines N` 机械截断 |
+| agent-crew | mini 本地 main `e78bf01`（= origin/main `dffd8bb` + fca04b6 荐文格式 + 2d6ce84/e78bf01 模型切换，先斩后奏，PR agent-crew#32 待合并，合并后 pull 对齐；**os-hub #31「查待办」尚未进 mini 本地**）——军情处+作战处+讲武堂+账房+记录处+Verify 闸+事件总线/巡检+晨报三段+场景补齐+M2/M3 周复盘/周窗口/点兵 OKR 行+ask() 路由 + v4 OTLP tracing |
 | Verify 闸 | agent 层内（verify-gate.ts，仅账房三 skill）；失败事件 data/verify-failed.jsonl |
 | 事件总线 | agent 层内（data/events.db，EVENT_BUS_DB 可覆盖）；「巡检」口令秒回不进 LLM |
 | 记录处（生活助理 M1） | agent 层内进程（run-life.sh）；anchor=me-mind stdio（ANCHOR_DB 指 deploy/volumes 真库） |
 | 账房（生活助理） | agent 层内进程（run-bills.sh，无新端口）；双 MCP：steward(stdio uv)+credi(HTTP 9005) |
 | Langfuse 项目 | **personal-os**（2026-12-17 由 career 更名，org-personal-os / proj-career 不变） |
 | me-todo（deputy） | 容器，镜像随 compose（代码在 me-todo 仓库） |
-| src-feeds | 容器 `jzj-src-feeds`，LLM=智谱 glm-5.3-flash（禁思考）；检索索引出进程重建 |
+| src-feeds | 容器 `jzj-src-feeds`，LLM=火山云 Kimi-K3.2-Flash（`thinking:{type:disabled}` 火山云接受，已实测）；检索索引出进程重建 |
 | 健康状态 | 服务层全绿；agent 层 E1-E7+O 冒烟全绿（20261214 实测） |
 
 ## 记账规矩（所有 AI 操作者必读）
@@ -40,6 +41,50 @@
    版本号互链。
 
 ## 历史条目（新在上）
+
+## 202612261653 · 龙虾 Ark 实际生效 auth profile 修复（用户直接指令排障，无发布单）
+- 版本：OpenClaw `2026.12.12`；无代码部署、无容器变更、无 gateway 重启。
+- 现象与根因：微信默认模型请求连续 401 并报「Couldn't sign in to the AI service」。全局与 agent 级 models.json 的 Ark key 相同且直连实测 200，但 `openclaw models status` 显示 runtime **effective `ark:default` profile 与 models.json 不一致**——2026.12.12 的本地 SQLite auth profile 优先于文件配置，旧 key 仍在实际链路生效。
+- 处置：备份 `openclaw.json`、agent models.json 与两个 SQLite（本地 `~/.openclaw/backups/ark-auth-fix-20261226-165118/`）；通过 OpenClaw CLI `models auth paste-api-key --provider ark --profile-id ark:default` 在线写入已验证 key，未手改 DB。
+- 验证：effective profile 与 models.json 重新一致；对刚才 401 的原微信会话执行默认模型复测（不显式 `--model`、不投递消息）回复「正常」；gateway 健康，无需重启。
+- 额外：`models auth activate ark:default` 因 offline-only 被在线 gateway 拒绝，无本地修改；该步骤不是本次修复生效条件。详细教训记 ops.md §8。
+- 遗留：无；后续换 key 必须同时核对 runtime effective profile，不能只看两层 models.json。
+
+## 202612241335 · LLM 供应商切换：智谱 GLM → 火山云 Ark Kimi-K3.2-Flash（用户直接指令，无发布单，补账口径）
+- 版本：agent-crew mini 本地 main `e78bf01`（PR agent-crew#32 待合并，先斩后奏）/ os-hub `d6b27d7`
+- 干了什么：GLM key 作废前全面切火山云 Ark（model=Kimi-K3.2-Flash）。**此前已由用户/另一会话完成**：
+  deploy `.env`（LLM_* 三项+src-feeds 容器重启）、`~/.pi/agent/models.json`（volcano provider，
+  anthropic 端点 `/api/plan`，字面量 key，备份 models.json.bak-glm-20261224）、run.sh/run-ops.sh
+  （commit 2d6ce84，本地未推）。**本次补齐**：①run-dojo.sh/run-life.sh 补切（2d6ce84 漏改，
+  commit e78bf01）；②龙虾 openclaw.json：ark provider 换新 key + 端点 `/api/plan/v3` +
+  Kimi-K3.2-Flash，default primary `glm/glm-5.3-flash`→`ark/Kimi-K3.2-Flash`，**glm provider
+  整块删除**（备份 openclaw.json.bak-glm-20261224；bailian 托管的 glm-5/glm-4.7 条目走阿里
+  key，非智谱，未动）+ gateway restart；③PR agent-crew#32 收拢 fca04b6（荐文 doc:id 格式，
+  用户 12-22 提交）+ 2d6ce84 + e78bf01。
+- 验证：ark OpenAI 端点直连 200，`thinking:{type:disabled}` 被接受、reasoning_tokens=0
+  （src-feeds 载荷形态无虞）；career ask（pi→anthropic 端点）/ life run-life.sh（查账带来源）/
+  dojo 菜单 / 龙虾 openclaw agent（新会话）四路冒烟全过；src-feeds 容器 env 核实=ark/Kimi。
+- 注意：**Kimi 上下文 256k（glm-5.3-flash 是 1M）**——切换当天微信主会话即撞
+  Context overflow（45 万 tokens > 256k），处置实录见下。
+- 龙虾切换当天排障（13:35–14:05）：①微信主会话 450k tokens 超限 → LLM 摘要压缩因会话仍钉
+  死 glm（GLM key 已废）401 失败 → 改 `openclaw sessions compact <key> --max-lines 120`
+  机械截断（不调 LLM）→ 2.6 万 tokens；②「默认解析报 Provider ark auth issue、显式
+  --model 反而成功」根因：**agent 级 store `~/.openclaw/agents/main/agent/models.json` 里
+  残留陈旧 ark 条目（旧 key `/api/coding/v3` deepseek-v4-flash）遮蔽全局 openclaw.json**
+  → 同步改为新 key + `/api/plan/v3` + Kimi（备份 models.json.bak-glm-20261224）+ gateway
+  restart；③真会话切模型用 `openclaw agent --session-key <完整 key> --model ark/Kimi-K3.2-Flash`
+  （`--session-id` 会误开 `explicit:` 新会话，不落到真会话——排障时实踩）。复验：微信主会话
+  默认解析回复 `ark/Kimi-K3.2-Flash` ✓、25971 tokens ✓。
+- 遗留：PR agent-crew#32 待用户合并（合并后 mini pull 对齐，os-hub #31「查待办」一并进来）；
+  `agent:main:main` 会话仍记 glm 元数据（下次使用时按 config 默认走 Kimi，如报错 /reset 即可）。
+- 晚间追加（19:35–19:55）：微信真实流量仍报「Couldn't sign in to the AI service」——根因
+  **GLM 时代手工 `launchctl setenv ANTHROPIC_AUTH_TOKEN`（旧 GLM key）残留**：①launchd 用户
+  环境（已 `launchctl unsetenv` 清除，无任何自启机制重设）；②**`~/.openclaw/service-env/
+  ai.openclaw.gateway.env`**（openclaw gateway install 时对 launchctl env 的快照，警告
+  「Do not edit while installed」——删除该行 + gateway restart，备份 .bak-glm-20261224）。
+  网关进程环境核对干净后，微信会话端到端复测 ✓（自报 ark/Kimi-K3.2-Flash）。**教训：
+  ANTHROPIC_AUTH_TOKEN 环境变量会被 openclaw 当作全局操作者凭据注入模型请求，供应商换血时
+  必须查三层：launchctl getenv / service-env 快照 / openclaw.json + agent 级 models.json**。
 
 ## 202612200148 · M2/M3 周复盘与目标循环上 mini + 全轮验收夜修复（发布单 202612192230）
 - 版本：agent-crew main `a8850e7`（PR #28/#29）/ os-hub `68521ab`（PR #56/#57）；
